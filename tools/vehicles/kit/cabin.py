@@ -62,7 +62,7 @@ def bench(width, back=0.56, pal="seat", tilt=22.0, tris=420, length=0.5):
     lo, hi = (-w - 0.06, -0.55, -0.22), (w + 0.06, 0.5, back + 0.12)
     pieces = [panels.blob(f, lo, hi, 0.028, tris, pal)]
     for x in (-width * 0.3, width * 0.3):
-        top = np.array([x, -0.13 - (back + 0.05) * s, (back + 0.05) * c])
+        top = np.array([x, -0.13 - back * 0.98 * s, back * 0.98 * c + 0.02])
         pieces.append(box((0.23, 0.08, 0.13), tuple(top), pal, 0.03))
     return merge(pieces)
 

@@ -386,8 +386,11 @@ def emblem(maker, size, look="chrome"):
                 (0.98, -0.86), (0.6, -0.72), (0.1, -0.9), (-0.4, -0.72), (-0.95, -0.86)]
         shapes = [sail, wave]
     elif maker == "sargaco":  # leaf inside a hexagon outline
-        shapes = [[(-0.75, -0.1), (-0.1, -0.75), (0.75, 0.1), (0.1, 0.75)],
-                  [(0.35, 0.8), (0.95, 0.8), (0.95, 0.2)], [(-0.35, -0.8), (-0.95, -0.8), (-0.95, -0.2)]]
+        turn = np.radians(np.arange(6) * 60 + 30)
+        ring = [(0.95 * np.cos(t), 0.95 * np.sin(t)) for t in turn]
+        inner = [(0.74 * np.cos(t), 0.74 * np.sin(t)) for t in turn]
+        shapes = [[ring[i], ring[(i + 1) % 6], inner[(i + 1) % 6], inner[i]] for i in range(6)]
+        shapes.append([(0.0, -0.58), (0.3, -0.12), (0.2, 0.3), (0.0, 0.58), (-0.2, 0.3), (-0.3, -0.12)])
     elif maker == "quilha":  # a keel blade between two fins
         shapes = [[(-0.12, 0.95), (0.12, 0.95), (0.2, -0.2), (0.0, -1.0), (-0.2, -0.2)],
                   [(0.32, 0.55), (0.95, 0.85), (0.42, -0.35)], [(-0.32, 0.55), (-0.42, -0.35), (-0.95, 0.85)]]

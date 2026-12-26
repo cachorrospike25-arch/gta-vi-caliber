@@ -23,7 +23,7 @@ class Coach(Car):
 
     def sides(self, stations, sill=0.30, quarter=None, pillar=0.05, handles=None, mirror=None, trim="gloss_black",
               handle_look="paint", handle_style="bar", band=None, gap=0.014, glass_end=None, slants=None,
-              belt_look=None, mirror_look="paint", mirror_size=(0.1, 0.06, 0.062), frame=0.045, line=0.011,
+              belt_look=None, mirror_look="paint", mirror_size=(0.1, 0.06, 0.062), frame=0.036, line=0.011,
               arch_margin=0.055, cards=True):
         """stations: shut lines from the front hinge back, two per door row."""
         self.arches()
@@ -101,10 +101,11 @@ class Coach(Car):
     # --- ends -------------------------------------------------------------------------
 
     def screens(self, front, rear=None, rear_part="body", margin=0.055, wipers=True, rear_look="window",
-                rear_margin=None):
+                rear_margin=None, rear_limit=None):
         self.windscreen = self.screen(front[0], front[1], margin)
         if rear is not None:
-            self.screen(rear[0], rear[1], rear_margin or margin, front=False, part=rear_part, look=rear_look)
+            self.screen(rear[0], rear[1], rear_margin or margin, front=False, part=rear_part, look=rear_look,
+                        limit=rear_limit)
         if wipers:
             w = self.windscreen[0] - 0.012
             self.later.append(lambda: parts.wipers(self, [(-0.12, w, 0.48), (0.42, w, 0.46)], 0.5))
@@ -120,24 +121,25 @@ class Coach(Car):
         """rows: (half width, station); low: height where the lid ends."""
         pts = [(x, self.w(s)) for x, s in rows] + [(low_x or rows[-1][0], self.ch.w_at_z(low, False))]
         self.panel_on_top("boot", pts, radius, look)
-        s = rows[0][1]
-        z = self.height_at(s)
-        self.hinges["boot"] = (0.0, self.y(s) + 0.01, z - 0.03) if hinge is None else hinge
+        w = pts[0][1]
+        y, z = (float(np.interp(w, self.ch.line_arc, self.ch.line[:, i])) for i in (0, 1))
+        self.hinges["boot"] = (0.0, y + 0.01, z - 0.03) if hinge is None else hinge
 
     def height_at(self, s):
         """Highest surface on the centre line at a station."""
         w = self.w(s)
         return float(np.interp(w, self.ch.line_arc, self.ch.line[:, 1]))
 
-    def bumpers(self, front, rear, lip=0.26, lip_look="plastic", rear_lip=0.33, reach=0.1, lip_strip=True):
+    def bumpers(self, front, rear, lip=0.26, lip_look="plastic", rear_lip=0.33, reach=0.1, lip_strip=True,
+                looks=(None, None)):
         """front/rear: [(u, z)] of the upper edge; the last point is moved to
         the wheel arch."""
         b = self.b
         ua = self.u(b.axles[0] + b.arch_r * 0.9)
         ur = self.ch.u_max - self.u(b.axles[1] - b.arch_r * 0.9)
         self.u_front, self.u_rear = ua, ur
-        self.bumper("bumper_f", True, list(front[:-1]) + [(ua + reach, front[-1][1])])
-        self.bumper("bumper_r", False, list(rear[:-1]) + [(ur + reach, rear[-1][1])])
+        self.bumper("bumper_f", True, list(front[:-1]) + [(ua + reach, front[-1][1])], look=looks[0])
+        self.bumper("bumper_r", False, list(rear[:-1]) + [(ur + reach, rear[-1][1])], look=looks[1])
         if lip:
             self.cut("belt", [(-0.3, -0.1), (-0.3, lip), (ua * 0.72, lip), (ua + 0.1, lip + 0.05), (ua + 0.1, -0.1)],
                      None, lip_look)
@@ -204,14 +206,77 @@ class Coach(Car):
     def crest(self, chart, q, size=0.045, part="body", look="chrome", lift=0.003):
         self.later.append(lambda: parts.badge(self, chart, q, self.maker, size, part, look, lift))
 
-    def word(self, chart, q, text, size, part="body", look="chrome", both=False):
-        self.later.append(lambda: parts.write(self, chart, q, text, size, part, look, 0.001, both))
+    def word(self, chart, q, text, size, part="body", look="chrome", both=False, lift=0.001):
+        self.later.append(lambda: parts.write(self, chart, q, text, size, part, look, lift, both))
 
     def pipes(self, x, z, radius=0.032, style="round", count=1, mirror=True, look="chrome", out=0.0, part="bumper_r"):
         def build():
             y = self._face(z + 0.02, -1)
             corner = float(self.b.p["tail_sweep"][0]) * (abs(x) / self.b.half) ** float(self.b.p["tail_sweep"][1])
             parts.exhaust(self, x, z, radius, style, part, y + corner - 0.018 - out, look, 0.2, mirror, count)
+
+        self.later.append(build)
+
+    def cargo_bed(self, s0, s1, half, z_floor, part="body", look="plastic", gate=0.70, wall=0.05):
+        """Open load bed: hole in the top, liner, wheel boxes and a tailgate."""
+        b = self.b
+        w0, w1 = self.w(s0), self.w(s1)
+        self.panel_on_top(part, [(half, w0), (half, w1)], 0.03, "bed")
+        y0, y1 = self.y(s0) - 0.004, self.y(s1) + 0.03
+        end = self.ch.u_max
+        corner = b.half - 0.17
+        u = end - self.ch.u_at(x=corner, front=False)
+        self.cut("belt", [(end + 0.3, gate), (end - u, gate), (end - u, 3.0), (end + 0.3, 3.0)], "boot", None)
+        self.hinges["boot"] = (0.0, -b.length * 0.5 + 0.06, gate + 0.02)
+
+        def build():
+            top = self.height_at((s0 + s1) * 0.5) - 0.012
+            deep = top - z_floor
+            add = lambda g: self.add(g, part, False)
+            middle, long = (y0 + y1) * 0.5, y0 - y1
+            add(box((half * 2 + 0.02, long + 0.02, 0.03), (0, middle, z_floor - 0.015), look))
+            for i in range(9):
+                add(box((0.07, long - 0.04, 0.012), ((i - 4) * half * 0.22, middle, z_floor + 0.005), look, 0.003))
+            for side in (-1, 1):
+                add(box((0.03, long, deep), (side * (half + 0.012), middle, z_floor + deep * 0.5), look))
+                add(box((0.2, 1.0, 0.2), (side * (half - 0.09), b.axles[1], z_floor + 0.09), look, 0.03))
+            add(box((half * 2, 0.03, deep), (0, y0 + 0.012, z_floor + deep * 0.5), look))
+            self.add(box((half * 2 + 0.04, 0.035, deep - 0.02), (0, y1 - 0.012, z_floor + deep * 0.5), look), "boot", False)
+
+        self.later.append(build)
+
+    def spare_wheel(self, z, radius, width=0.2, part="boot", x=0.0, cover=None):
+        from .wheels import TYRES, six, tyre
+
+        def build():
+            y = self._face(z, -1) - width * 0.5 - 0.05
+            ratio, grooves, blocky, shape = TYRES["tyre_offroad"]
+            g = [tyre(ratio, grooves, 0.0 if cover else blocky, 28, shape).scale(radius, radius, width)]
+            if cover:
+                from .geo import lathe
+
+                g.append(lathe([(radius * 1.01, -width * 0.3), (radius * 1.01, width * 0.44), (radius * 0.9, width * 0.56),
+                                (0, width * 0.58)], 30, cover, 40, cap=False))
+            else:
+                g.append(six().scale(radius * ratio, radius * ratio, width))
+            wheel = merge(g).rotate("x", 90)
+            self.add(wheel.move(x, y, z), part, False)
+            self.add(box((0.16, 0.1, 0.16), (x, y + width * 0.5 + 0.02, z), "plastic", 0.01), part, False)
+
+        self.later.append(build)
+
+    def side_step(self, z, length=None, look="dark_metal", radius=0.035, out=0.04):
+        """Tube step under the doors."""
+        from .geo import rod, tube
+
+        def build():
+            b = self.b
+            a, c = b.axles[0] - b.arch_r - 0.08, b.axles[1] + b.arch_r + 0.08
+            x = float(b.side(np.array(0.0), np.array(z + 0.12))) + out
+            pts = [(x - 0.12, a, z + 0.02), (x, a - 0.1, z), (x, c + 0.1, z), (x - 0.12, c, z + 0.02)]
+            self.add(tube(pts, radius, 8, look))
+            for y in (a - 0.3, c + 0.3):
+                self.add(rod((x, y, z), (x - 0.22, y, z + 0.04), 0.02, seg=6, pal=look))
 
         self.later.append(build)
 

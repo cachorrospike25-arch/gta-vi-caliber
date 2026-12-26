@@ -23,6 +23,11 @@ def dressed(model, rim="rim_ten", tyre="tyre_comfort", width=0.215):
     pieces = [g for part, g in model.parts.items()]
     ratio = wheels.TYRES[tyre][0]
     for x, y, r in model.marks.get("wheels", []):
+        if abs(x) < 0.01:
+            g = merge([wheels.RIMS[rim]().scale(r * ratio, r * ratio, width),
+                       wheels.tyre(*wheels.TYRES[tyre][:3], 28, True).scale(r, r, width)]).rotate("y", 90)
+            pieces.append(g.move(x, y, r))
+            continue
         g = merge([
             wheels.RIMS[rim]().scale(r * ratio, r * ratio, width),
             wheels.tyre(*wheels.TYRES[tyre][:3], 28, wheels.TYRES[tyre][3]).scale(r, r, width),
@@ -39,7 +44,7 @@ def show(model, folder, views, colors=None, size=(800, 450), samples=14, rim=Non
     g = dressed(model, rim or look.get("rim", "rim_ten"), tyre or look.get("tyre", "tyre_comfort"),
                 look.get("tyre_w", 0.215))
     preview.add(g, colors or look.get("colors", {"paint": (0.55, 0.08, 0.06)}))
-    span = float(np.ptp(g.v[:, 1])) / 4.6
+    span = max(float(np.ptp(g.v[:, 1])), float(np.ptp(g.v[:, 2])) * 1.35) / 4.6
     files = []
     for name in views:
         eye, target, lens = VIEWS[name]
