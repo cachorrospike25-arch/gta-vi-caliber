@@ -68,6 +68,7 @@ func _approach(delta: float) -> void:
 	offset.y = 0.0
 	var gone := _car.linear_velocity.length() > 6.0 or offset.length() > 7.0
 	if gone or player.input.jump_pressed or player.input.vehicle_pressed:
+		player.input.vehicle_pressed = false
 		player.change_state(&"ground")
 		return
 	if offset.length() < ARRIVE_RADIUS or _time > APPROACH_TIMEOUT:
@@ -166,10 +167,14 @@ func _ride() -> void:
 	else:
 		player.visual.hide_in_vehicle()
 	if player.input.vehicle_pressed:
+		# Consumed: the same press must not open the door again.
+		player.input.vehicle_pressed = false
 		step_out()
 
 
 func _seat_stance() -> StringName:
+	if not is_instance_valid(_car):
+		return &"stand"
 	if _car.has_method(&"seat_stance"):
 		return _car.call(&"seat_stance", _seat)
 	var category: StringName = _car.spec.category if _car.spec != null else &"sedan"

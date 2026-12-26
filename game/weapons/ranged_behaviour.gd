@@ -75,6 +75,7 @@ func _pull_trigger() -> void:
 		recoil.y * steady * _random.randf_range(-1.0, 1.0)
 	)
 	player.camera.shake(clampf(recoil.x * 0.035, 0.02, 0.2))
+	hands.view.kick(recoil.x)
 	player.visual.play(&"fire")
 	Game.add_stat(&"shots_fired")
 

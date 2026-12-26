@@ -183,11 +183,14 @@ static func _freeze_npc(victim: Node3D, seconds: float) -> void:
 	victim.call(&"set_scripted", true)
 	victim.set("velocity", Vector3.ZERO)
 	var timer := victim.get_tree().create_timer(seconds, false)
-	timer.timeout.connect(
-		func() -> void:
-			if is_instance_valid(victim) and victim.get("behaviour") == &"scripted":
-				victim.call(&"set_scripted", false)
-	)
+	timer.timeout.connect(_release_npc.bind(victim.get_instance_id()))
+
+
+## By id: the person may have left the world while the clock ran.
+static func _release_npc(id: int) -> void:
+	var victim := instance_from_id(id) as Node3D if is_instance_id_valid(id) else null
+	if victim != null and victim.get("behaviour") == &"scripted":
+		victim.call(&"set_scripted", false)
 
 
 static func stall(car: Vehicle, seconds: float) -> void:

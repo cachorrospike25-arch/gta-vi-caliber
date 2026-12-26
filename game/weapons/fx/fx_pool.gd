@@ -80,6 +80,8 @@ func flash(at: Vector3, ahead: Vector3, tint: Color, size: float) -> void:
 	(node.material_override as StandardMaterial3D).albedo_color = tint.lightened(0.4)
 	var lamp: OmniLight3D = slot["lamp"]
 	lamp.light_color = tint
+	# Players who avoid flashing lights keep the small glow at the muzzle.
+	lamp.visible = PlayerInput.pref(&"flash_effects", true)
 	lamp.light_energy = 3.2 * size
 
 

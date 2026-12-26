@@ -61,7 +61,7 @@ func is_usable(car: Vehicle) -> bool:
 
 
 func is_locked(car: Vehicle) -> bool:
-	return not car.player_owned and bool(car.get(&"locked"))
+	return not car.player_owned and car.get(&"locked") == true
 
 
 func is_occupied(car: Vehicle) -> bool:
@@ -144,6 +144,7 @@ func take(car: Vehicle, index: int) -> void:
 ## Hands the vehicle back and moves the player to a free spot beside it.
 func release() -> Vehicle:
 	var car := current
+	var view := player.camera.on_screen()
 	current = null
 	if not is_instance_valid(car):
 		player.body.set_solid(true)
@@ -152,7 +153,7 @@ func release() -> Vehicle:
 	var wanted := car.exit()
 	player.global_position = _free_spot(car, wanted)
 	player.body.set_solid(true)
-	player.camera.make_current()
+	player.camera.make_current(view)
 	Events.player_exited_vehicle.emit(car)
 	return car
 

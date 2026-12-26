@@ -220,9 +220,10 @@ func reset_state() -> void:
 	discovered.clear()
 	quick_slots.fill(&"")
 	quick_item = &""
-	equipped = &""
+	equip(&"")
 	for id: StringName in START_ITEMS:
 		add(id, START_ITEMS[id])
+	Events.inventory_changed.emit()
 
 
 func save_data() -> Dictionary:
@@ -236,15 +237,20 @@ func save_data() -> Dictionary:
 	}
 
 
+## Items this version no longer knows are left behind.
 func load_data(data: Dictionary) -> void:
-	items = data.get("items", {}).duplicate()
+	items.clear()
+	var held: Dictionary = data.get("items", {})
+	for id: StringName in held:
+		if ItemDb.get_item(id) != null and int(held[id]) > 0:
+			items[id] = int(held[id])
 	clips = data.get("clips", {}).duplicate()
 	discovered = data.get("discovered", {}).duplicate()
 	quick_item = data.get("quick_item", &"")
 	quick_slots.fill(&"")
 	var saved: Array = data.get("slots", [])
 	for index in mini(saved.size(), quick_slots.size()):
-		quick_slots[index] = saved[index]
+		quick_slots[index] = saved[index] if ItemDb.get_item(saved[index]) != null else &""
 	equipped = &""
 	equip(data.get("equipped", &""))
 	Events.inventory_changed.emit()

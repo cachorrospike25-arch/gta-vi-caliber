@@ -20,6 +20,8 @@ var player: Player
 var current: StringName = &""
 var crosshair: StringName = &"none"
 var spread: float = 0.0
+## The hands are needed elsewhere (water, seat, ladder); the item is away.
+var stowed: bool = false
 ## Living thing or vehicle under the middle of the screen.
 var target: Node3D = null
 var clip: int:
@@ -30,6 +32,8 @@ var reserve: int:
 		return Inventory.reserve_of(current)
 var assist: AimAssist
 var flashlight: Flashlight
+## The same item as seen in first person.
+var view: ViewModel
 
 var _behaviour: HandBehaviour
 var _melee: MeleeBehaviour
@@ -40,7 +44,6 @@ var _shove: MeleeBehaviour
 var _holder: HeldItem = null
 var _next: StringName = &""
 var _swap_left: float = 0.0
-var _stowed: bool = false
 var _selected: StringName = &""
 var _select_left: float = 0.0
 var _using: ItemDef = null
@@ -61,6 +64,8 @@ func setup(owner_player: Player) -> void:
 	flashlight = Flashlight.new()
 	flashlight.setup(player)
 	add_child(flashlight)
+	view = ViewModel.new()
+	view.setup(player)
 	_behaviour = _melee
 	_melee.take(null)
 	Events.equipped_changed.connect(_on_equipped_changed)
@@ -116,10 +121,11 @@ func _tick_swap(delta: float) -> void:
 	if before > RAISE_SECONDS and _swap_left <= RAISE_SECONDS:
 		_change_model()
 	if is_instance_valid(_holder):
-		if _swap_left > RAISE_SECONDS:
-			_holder.pose((_swap_left - RAISE_SECONDS) / LOWER_SECONDS)
-		else:
-			_holder.pose(1.0 - maxf(_swap_left, 0.0) / RAISE_SECONDS)
+		var ready := (_swap_left - RAISE_SECONDS) / LOWER_SECONDS
+		if _swap_left <= RAISE_SECONDS:
+			ready = 1.0 - maxf(_swap_left, 0.0) / RAISE_SECONDS
+		_holder.pose(ready)
+		view.pose(ready)
 
 
 func _change_model() -> void:
@@ -131,11 +137,13 @@ func _change_model() -> void:
 		player.visual.hold(null)
 		_holder.queue_free()
 	_holder = null
+	view.show_item(item)
 	if item == null:
 		return
 	_holder = HeldItem.new(item)
 	_holder.pose(0.0)
-	if not _stowed:
+	view.pose(0.0)
+	if not stowed:
 		player.visual.hold(_holder)
 	player.visual.play(&"equip")
 	Sound.play_at(&"equip", player.global_position, -6.0)
@@ -156,14 +164,15 @@ func _behaviour_for(item: ItemDef) -> HandBehaviour:
 
 ## Water, seats and ladders need both hands: the item goes away and comes
 ## back by itself afterwards.
-func _set_stowed(stowed: bool) -> void:
-	if stowed == _stowed:
+func _set_stowed(wanted: bool) -> void:
+	if wanted == stowed:
 		return
-	_stowed = stowed
+	stowed = wanted
+	player.input.release_latches()
 	if _holder == null:
 		return
 	_behaviour.interrupt()
-	player.visual.hold(null if stowed else _holder)
+	player.visual.hold(null if wanted else _holder)
 
 
 ## Drops whatever the hands were doing.
@@ -277,6 +286,8 @@ func shot_origin() -> Vector3:
 
 
 func muzzle_position() -> Vector3:
+	if view.is_showing():
+		return view.muzzle_position()
 	if is_instance_valid(_holder) and _holder.is_inside_tree():
 		var muzzle := _holder.muzzle_position()
 		if muzzle.distance_to(player.eye_position()) < 2.2:
@@ -330,6 +341,11 @@ func is_guarding() -> bool:
 
 func wants_strafe() -> bool:
 	return _is_allowed() and _using == null and _behaviour.wants_strafe()
+
+
+## Progress 0..1 of the strike under way, -1 when there is none.
+func swing() -> float:
+	return maxf(_melee.swing(), _shove.swing())
 
 
 func is_busy() -> bool:
