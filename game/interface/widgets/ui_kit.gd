@@ -65,9 +65,7 @@ static func icon(id: StringName, side: float = 32.0, tint: Color = UiPalette.IVO
 	return picture(UiIcons.texture(id), side, tint)
 
 
-static func picture(
-	texture: Texture2D, side: float, tint: Color = Color.WHITE
-) -> TextureRect:
+static func picture(texture: Texture2D, side: float, tint: Color = Color.WHITE) -> TextureRect:
 	var result := TextureRect.new()
 	result.texture = texture
 	result.modulate = tint

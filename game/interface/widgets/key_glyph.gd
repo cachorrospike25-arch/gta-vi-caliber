@@ -61,9 +61,7 @@ func _width() -> float:
 			if _is_round():
 				return glyph_height
 	var text: String = _info.get("text", "")
-	var wide := UiFonts.heading().get_string_size(
-		text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size()
-	)
+	var wide := UiFonts.heading().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size())
 	return maxf(glyph_height, wide.x + glyph_height * 0.55)
 
 

@@ -111,12 +111,8 @@ func _draw_ticks(canvas: RID, rect: Rect2) -> void:
 		var from_y := y - length + thick if bottom else y - thick
 		var row := y if bottom else y - thick
 		var column := x if right else x - thick
-		RenderingServer.canvas_item_add_rect(
-			canvas, Rect2(from_x, row, length, thick), ticks
-		)
-		RenderingServer.canvas_item_add_rect(
-			canvas, Rect2(column, from_y, thick, length), ticks
-		)
+		RenderingServer.canvas_item_add_rect(canvas, Rect2(from_x, row, length, thick), ticks)
+		RenderingServer.canvas_item_add_rect(canvas, Rect2(column, from_y, thick, length), ticks)
 
 
 func _accent_rect(rect: Rect2) -> Rect2:

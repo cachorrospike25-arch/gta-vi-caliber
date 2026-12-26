@@ -197,7 +197,9 @@ static func _bars(theme: Theme) -> void:
 	upright.color = LINE
 	upright.vertical = true
 	theme.set_stylebox("separator", "VSeparator", upright)
-	theme.set_stylebox("background", "ProgressBar", ChartStyleBox.make(Color(UiPalette.DEEP, 0.8), LINE))
+	theme.set_stylebox(
+		"background", "ProgressBar", ChartStyleBox.make(Color(UiPalette.DEEP, 0.8), LINE)
+	)
 	theme.set_stylebox("fill", "ProgressBar", ChartStyleBox.make(UiPalette.RUST_BRIGHT))
 	theme.set_color("font_color", "ProgressBar", Color.TRANSPARENT)
 	theme.set_stylebox("focus", "ScrollContainer", StyleBoxEmpty.new())
