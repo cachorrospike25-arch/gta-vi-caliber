@@ -74,9 +74,7 @@ func _tick_fly() -> void:
 func _hit_ground() -> void:
 	var drop := _peak - player.global_position.y
 	_peak = player.global_position.y
-	var damage := PlayerMotion.fall_damage(
-		drop, PlayerTuning.SAFE_FALL, PlayerTuning.LETHAL_FALL
-	)
+	var damage := PlayerMotion.fall_damage(drop, PlayerTuning.SAFE_FALL, PlayerTuning.LETHAL_FALL)
 	CombatFx.dust(player.global_position, 1.0)
 	if damage > 0.0:
 		player.apply_damage(damage, {"kind": &"fall"})

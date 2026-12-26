@@ -75,9 +75,7 @@ static func _dot_texture() -> GradientTexture2D:
 	if not _cache.has("dot_texture"):
 		var fade := Gradient.new()
 		fade.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
-		fade.colors = PackedColorArray(
-			[Color(1, 1, 1, 1), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)]
-		)
+		fade.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0)])
 		var texture := GradientTexture2D.new()
 		texture.gradient = fade
 		texture.fill = GradientTexture2D.FILL_RADIAL

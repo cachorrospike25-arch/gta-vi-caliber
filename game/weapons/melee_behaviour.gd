@@ -197,22 +197,23 @@ func _hit_vehicle(car: Vehicle, facing: Vector3, reach: float, amount: float) ->
 		CombatNoise.crime(player, &"vandalism", hit["position"], 1)
 
 
-func _damage(
-	body: Node3D, amount: float, facing: Vector3, finisher: bool, at: Vector3
-) -> void:
+func _damage(body: Node3D, amount: float, facing: Vector3, finisher: bool, at: Vector3) -> void:
 	if not body.is_in_group("damageable"):
 		return
-	body.call(
-		"apply_damage",
-		amount,
-		{
-			"source": player,
-			"kind": &"melee",
-			"position": at,
-			"direction": facing,
-			"push": facing * float(data["push"]) * (1.6 if finisher else 0.7),
-			"knock": finisher,
-		}
+	(
+		body
+		. call(
+			"apply_damage",
+			amount,
+			{
+				"source": player,
+				"kind": &"melee",
+				"position": at,
+				"direction": facing,
+				"push": facing * float(data["push"]) * (1.6 if finisher else 0.7),
+				"knock": finisher,
+			}
+		)
 	)
 
 

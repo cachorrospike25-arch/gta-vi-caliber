@@ -135,9 +135,7 @@ static func _dazzle(at: Vector3, source: Node3D, radius: float, seconds: float) 
 			stun(body, seconds * lerpf(1.0, 0.5, clampf(gap / radius, 0.0, 1.0)))
 
 
-static func _bodies_within(
-	source: Node3D, at: Vector3, radius: float, mask: int
-) -> Array[Node3D]:
+static func _bodies_within(source: Node3D, at: Vector3, radius: float, mask: int) -> Array[Node3D]:
 	var shape := SphereShape3D.new()
 	shape.radius = radius
 	var query := PhysicsShapeQueryParameters3D.new()

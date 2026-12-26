@@ -1,5 +1,5 @@
 class_name ItemPickup
-extends Interactable
+extends UsableArea
 ## Something lying in the world that can be picked up. Costs nothing per
 ## frame: the glow pulses in its shader.
 
@@ -25,6 +25,9 @@ var item_id: StringName = &""
 var quantity: int = 1
 ## Identity for the save file; &"" for things nobody has to remember.
 var uid: StringName = &""
+## Collected by walking over it (money, ammunition). Off for things the
+## player just dropped.
+var auto_collect: bool = false
 
 var _gone: bool = false
 
@@ -65,6 +68,10 @@ func _build() -> void:
 	model.name = "Model"
 	add_child(model)
 	interacted.connect(_on_interacted)
+	var item := ItemDb.get_item(item_id)
+	auto_collect = item_id == CASH or (item != null and item.category == &"ammo")
+	if auto_collect:
+		add_to_group("auto_pickups")
 
 
 func _make_model() -> Node3D:
@@ -80,9 +87,7 @@ func _make_model() -> Node3D:
 	if lies_flat:
 		model.rotation.z = PI * 0.5
 		box = Transform3D(model.basis, Vector3.ZERO) * box
-	model.position = Vector3(
-		-box.get_center().x, -box.position.y + 0.02, -box.get_center().z
-	)
+	model.position = Vector3(-box.get_center().x, -box.position.y + 0.02, -box.get_center().z)
 	holder.rotation.y = randf() * TAU
 	return holder
 

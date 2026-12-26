@@ -71,7 +71,9 @@ static func arc_position(from: Vector3, velocity: Vector3, time: float) -> Vecto
 
 
 ## Points of a flight path for the preview.
-static func arc_points(from: Vector3, velocity: Vector3, step: float, count: int) -> PackedVector3Array:
+static func arc_points(
+	from: Vector3, velocity: Vector3, step: float, count: int
+) -> PackedVector3Array:
 	var points := PackedVector3Array()
 	for index in count:
 		points.append(arc_position(from, velocity, step * float(index)))

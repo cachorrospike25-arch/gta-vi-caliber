@@ -69,9 +69,7 @@ static func is_clear(from: Vector3, to: Vector3, world: World3D, ignore: Array[R
 static func _trace(
 	shooter: Node3D, origin: Vector3, ahead: Vector3, reach: float, exclude: Array
 ) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.create(
-		origin, origin + ahead * reach, Layers.HITTABLE
-	)
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + ahead * reach, Layers.HITTABLE)
 	var ignored: Array[RID] = []
 	ignored.assign(exclude)
 	if shooter is CollisionObject3D:

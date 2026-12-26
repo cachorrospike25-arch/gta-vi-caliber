@@ -105,7 +105,9 @@ func unlock(car: Vehicle) -> void:
 ## one to see.
 func eject_driver(car: Vehicle) -> Node3D:
 	if car.has_method(&"eject_driver"):
-		return car.call(&"eject_driver", player) if _wants_argument(car) else car.call(&"eject_driver")
+		return (
+			car.call(&"eject_driver", player) if _wants_argument(car) else car.call(&"eject_driver")
+		)
 	var driver := car.get_driver()
 	if driver == null or driver == player:
 		return null

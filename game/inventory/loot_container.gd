@@ -1,5 +1,5 @@
 class_name LootContainer
-extends Interactable
+extends UsableArea
 ## A box that can be opened: crate, toolbox, cooler or strongbox. What does
 ## not fit in the bag is left lying in front of it.
 
@@ -35,8 +35,12 @@ static func build(new_kind: StringName, new_uid: StringName = &"") -> LootContai
 func _assemble() -> void:
 	prompt = KINDS[kind]["prompt"]
 	priority = 1
-	var scene: PackedScene = load(MODEL_PATH % kind)
-	var model := scene.instantiate() as Node3D
+	var path := MODEL_PATH % kind
+	var model: Node3D = null
+	if ResourceLoader.exists(path):
+		model = (load(path) as PackedScene).instantiate() as Node3D
+	else:
+		model = WorldModels.plain_box()
 	model.name = "Model"
 	add_child(model)
 	_lid = model.find_child("Lid", true, false) as Node3D

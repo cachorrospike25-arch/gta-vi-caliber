@@ -310,13 +310,15 @@ func _shake_basis() -> Basis:
 	var amount := CameraFeel.shake_amount(_trauma)
 	var t := _clock * 21.0
 	return Basis.from_euler(
-		Vector3(
-			_noise.get_noise_2d(t, 0.0) * SHAKE_ANGLES.x,
-			_noise.get_noise_2d(t, 40.0) * SHAKE_ANGLES.y,
-			_noise.get_noise_2d(t, 80.0) * SHAKE_ANGLES.z
+		(
+			Vector3(
+				_noise.get_noise_2d(t, 0.0) * SHAKE_ANGLES.x,
+				_noise.get_noise_2d(t, 40.0) * SHAKE_ANGLES.y,
+				_noise.get_noise_2d(t, 80.0) * SHAKE_ANGLES.z
+			)
+			* amount
+			* 2.2
 		)
-		* amount
-		* 2.2
 	)
 
 

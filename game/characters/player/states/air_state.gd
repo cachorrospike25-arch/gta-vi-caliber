@@ -71,9 +71,7 @@ func tick(delta: float) -> void:
 ## Feet touched down: dust, pain, tumble or a soft step, by drop height.
 func land() -> void:
 	var drop := peak - player.global_position.y
-	var damage := PlayerMotion.fall_damage(
-		drop, PlayerTuning.SAFE_FALL, PlayerTuning.LETHAL_FALL
-	)
+	var damage := PlayerMotion.fall_damage(drop, PlayerTuning.SAFE_FALL, PlayerTuning.LETHAL_FALL)
 	if drop > 0.5:
 		var hard := drop > HARD_LANDING
 		Sound.play_at(&"land_hard" if hard else &"land", player.global_position, -6.0)

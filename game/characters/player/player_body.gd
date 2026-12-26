@@ -102,21 +102,15 @@ func _step_up(delta: float) -> float:
 	var ahead := flat / speed
 	var reach := maxf(speed * delta, 0.03)
 	var from := player.global_transform
+	if not _is_blocked_by_step(from, ahead * reach):
+		return 0.0
 	var hit := KinematicCollision3D.new()
-	if not player.test_move(from, ahead * reach, hit):
-		return 0.0
-	if hit.get_normal().y > cos(player.floor_max_angle):
-		return 0.0
-	if hit.get_collider() is RigidBody3D and not hit.get_collider() is Vehicle:
-		return 0.0
 	var lift := PlayerTuning.STEP_HEIGHT
 	if player.test_move(from, Vector3.UP * lift, hit):
 		lift = hit.get_travel().y
-	if lift < 0.04:
-		return 0.0
 	var raised := from.translated(Vector3.UP * lift)
 	var forward := ahead * maxf(reach, PlayerTuning.RADIUS * 0.6)
-	if player.test_move(raised, forward):
+	if lift < 0.04 or player.test_move(raised, forward):
 		return 0.0
 	raised = raised.translated(forward)
 	if not player.test_move(raised, Vector3.DOWN * (lift + 0.02), hit):
@@ -125,6 +119,17 @@ func _step_up(delta: float) -> float:
 	if climbed < 0.015 or not _is_walkable(raised.origin, ahead, lift):
 		return 0.0
 	return climbed
+
+
+## Something steep and solid right ahead (a slope or a loose prop is not a
+## step).
+func _is_blocked_by_step(from: Transform3D, motion: Vector3) -> bool:
+	var hit := KinematicCollision3D.new()
+	if not player.test_move(from, motion, hit):
+		return false
+	if hit.get_normal().y > cos(player.floor_max_angle):
+		return false
+	return not hit.get_collider() is RigidBody3D or hit.get_collider() is Vehicle
 
 
 ## The capsule rests on the lip of a step, so its contact normal is useless;

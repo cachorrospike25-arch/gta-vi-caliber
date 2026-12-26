@@ -84,7 +84,9 @@ func _shoot() -> void:
 	var muzzle := hands.muzzle_position()
 	var aim: Vector3 = hands.aimed_point(data["range"]) - origin
 	var glow: Color = data["glow"]
-	CombatFx.muzzle_flash(muzzle, aim.normalized(), glow, 1.6 if data["class"] == &"scatter" else 1.0)
+	CombatFx.muzzle_flash(
+		muzzle, aim.normalized(), glow, 1.6 if data["class"] == &"scatter" else 1.0
+	)
 	Sound.play_at(data["sound"], muzzle)
 	CombatNoise.shot(player, player.global_position)
 	match data["class"]:

@@ -61,9 +61,7 @@ func tick(delta: float) -> void:
 func _run(direction: Vector3, speed: float, delta: float) -> void:
 	var flat := Vector2(player.velocity.x, player.velocity.z).length()
 	var top := PlayerTuning.SPRINT_SPEED
-	var push := PlayerMotion.push_off(
-		flat, PlayerTuning.ACCEL_SLOW, PlayerTuning.ACCEL_FAST, top
-	)
+	var push := PlayerMotion.push_off(flat, PlayerTuning.ACCEL_SLOW, PlayerTuning.ACCEL_FAST, top)
 	var turn := PlayerMotion.turn_rate(flat, PlayerTuning.TURN_SLOW, PlayerTuning.TURN_FAST, top)
 	player.velocity = PlayerMotion.steered(
 		player.velocity,
@@ -140,9 +138,7 @@ func set_crouching(wanted: bool) -> void:
 
 
 func _apply_height() -> void:
-	player.body.set_height(
-		PlayerTuning.CROUCH_HEIGHT if crouching else PlayerTuning.STAND_HEIGHT
-	)
+	player.body.set_height(PlayerTuning.CROUCH_HEIGHT if crouching else PlayerTuning.STAND_HEIGHT)
 
 
 func _try_jump() -> bool:

@@ -20,9 +20,7 @@ static func shot(shooter: Node3D, position: Vector3, loudness: float = 1.0) -> v
 		crime(shooter, &"shooting", position, 3)
 
 
-static func crime(
-	offender: Node3D, kind: StringName, position: Vector3, severity: int
-) -> void:
+static func crime(offender: Node3D, kind: StringName, position: Vector3, severity: int) -> void:
 	if offender is Player and _due(_last_crime, kind, REPORT_SECONDS):
 		Events.crime_committed.emit(kind, position, severity, offender)
 

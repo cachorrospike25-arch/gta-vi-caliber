@@ -94,12 +94,14 @@ static func _wing_mesh() -> ArrayMesh:
 	return _wing
 
 
-static func _add_patch(
-	tool: SurfaceTool, column: int, row: int, columns: int, lower: bool
-) -> void:
+static func _add_patch(tool: SurfaceTool, column: int, row: int, columns: int, lower: bool) -> void:
 	var corners: Array[Vector2] = [
-		Vector2(column, row), Vector2(column + 1, row), Vector2(column + 1, row + 1),
-		Vector2(column, row), Vector2(column + 1, row + 1), Vector2(column, row + 1)
+		Vector2(column, row),
+		Vector2(column + 1, row),
+		Vector2(column + 1, row + 1),
+		Vector2(column, row),
+		Vector2(column + 1, row + 1),
+		Vector2(column, row + 1)
 	]
 	if lower:
 		corners.reverse()

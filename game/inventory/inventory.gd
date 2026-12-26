@@ -58,7 +58,10 @@ func _welcome(item: ItemDef) -> void:
 		clips[item.id] = item.data["clip"]
 	if item.category not in [&"equipment", &"consumable", &"tool"]:
 		return
-	if item.category == &"tool" and item.data.get("tool") in [&"parachute", &"dive_kit", &"backpack"]:
+	if (
+		item.category == &"tool"
+		and item.data.get("tool") in [&"parachute", &"dive_kit", &"backpack"]
+	):
 		return
 	var slot := InventoryRules.free_slot(quick_slots)
 	if slot >= 0 and item.id not in quick_slots:

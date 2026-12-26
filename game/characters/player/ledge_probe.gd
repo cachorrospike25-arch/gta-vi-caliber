@@ -16,16 +16,10 @@ static func find(body: PlayerBody, ahead: Vector3, reach: float, max_height: flo
 	var inward: Vector3 = -wall["normal"]
 	inward.y = 0.0
 	inward = inward.normalized()
-	if inward.dot(ahead) < 0.45:
-		return {}
-	var above: Vector3 = wall["position"] + inward * 0.12
-	above.y = feet.y + max_height + 0.12
-	var top := _ray(player, above, Vector3(above.x, feet.y + 0.25, above.z))
-	if top.is_empty() or top["normal"].y < 0.7:
+	var top := _find_top(player, wall["position"] + inward * 0.12, feet.y, max_height)
+	if top.is_empty() or inward.dot(ahead) < 0.45:
 		return {}
 	var height: float = top["position"].y - feet.y
-	if height < PlayerTuning.VAULT_MIN or height > max_height:
-		return {}
 	# The body must be able to rise straight up beside the ledge.
 	if player.test_move(player.global_transform, Vector3.UP * maxf(height - 0.3, 0.0)):
 		return {}
@@ -43,16 +37,31 @@ static func find(body: PlayerBody, ahead: Vector3, reach: float, max_height: flo
 			result["over"] = true
 			result["land"] = landing
 			return result
-	var stand: Vector3 = top["position"] + inward * (PlayerTuning.RADIUS + 0.08)
+	return _stand_on(body, result)
+
+
+## Upper surface of the obstacle when it is flat enough and within reach.
+static func _find_top(
+	player: Player, over: Vector3, feet_y: float, max_height: float
+) -> Dictionary:
+	var above := Vector3(over.x, feet_y + max_height + 0.12, over.z)
+	var top := _ray(player, above, Vector3(above.x, feet_y + 0.25, above.z))
+	if top.is_empty() or top["normal"].y < 0.7:
+		return {}
+	var height: float = top["position"].y - feet_y
+	return top if height >= PlayerTuning.VAULT_MIN and height <= max_height else {}
+
+
+## Completes a climb onto the obstacle: standing, crouched, or {} if there is
+## no room at all.
+static func _stand_on(body: PlayerBody, ledge: Dictionary) -> Dictionary:
+	var stand: Vector3 = ledge["top"] + ledge["inward"] * (PlayerTuning.RADIUS + 0.08)
 	stand.y += 0.02
+	ledge["land"] = stand
 	if body.fits(stand, PlayerTuning.STAND_HEIGHT):
-		result["land"] = stand
-		return result
-	if body.fits(stand, PlayerTuning.CROUCH_HEIGHT):
-		result["land"] = stand
-		result["crouch"] = true
-		return result
-	return {}
+		return ledge
+	ledge["crouch"] = true
+	return ledge if body.fits(stand, PlayerTuning.CROUCH_HEIGHT) else {}
 
 
 static func _find_wall(

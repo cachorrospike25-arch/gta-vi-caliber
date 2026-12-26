@@ -11,7 +11,8 @@ const REACH: float = 0.75
 var prompt: String = ""
 ## Which key the prompt belongs to: &"interact" or &"enter_vehicle".
 var action: StringName = &"interact"
-var candidate: Interactable = null
+## An Interactable, or any Area3D that behaves like one.
+var candidate: Area3D = null
 var vehicle: Vehicle = null
 
 var _player: Player
@@ -48,7 +49,7 @@ func scan() -> void:
 		vehicle = _player.vehicles.nearest()
 	var text := ""
 	if candidate != null and (candidate.priority > 0 or vehicle == null):
-		text = candidate.prompt
+		text = String(candidate.get(&"prompt"))
 		action = &"interact"
 	elif vehicle != null:
 		text = _player.vehicles.prompt_for(vehicle)
@@ -58,16 +59,16 @@ func scan() -> void:
 		prompt_changed.emit(prompt)
 
 
-func _best_interactable() -> Interactable:
+func _best_interactable() -> Area3D:
 	var chest := _player.global_position + Vector3.UP * 0.9
 	_query.transform = Transform3D(Basis.IDENTITY, chest)
 	var view := PlayerMotion.forward_of(_player.camera.yaw)
 	var body := PlayerMotion.forward_of(_player.facing)
-	var best: Interactable = null
+	var best: Area3D = null
 	var best_score := -INF
 	for hit in _player.get_world_3d().direct_space_state.intersect_shape(_query, 12):
-		var item := hit["collider"] as Interactable
-		if item == null or not item.enabled:
+		var item := hit["collider"] as Area3D
+		if not UsableArea.is_usable(item):
 			continue
 		var offset := item.global_position - chest
 		var flat := Vector3(offset.x, 0.0, offset.z)
@@ -88,7 +89,7 @@ static func score_of(priority: int, distance: float, seen: float, faced: float) 
 func _use() -> void:
 	if candidate == null:
 		return
-	if not is_instance_valid(candidate) or not candidate.enabled:
+	if not is_instance_valid(candidate) or not UsableArea.is_usable(candidate):
 		scan()
 		return
 	var target := candidate
@@ -97,7 +98,7 @@ func _use() -> void:
 	if offset.length() > 0.4 and _player.state.id == &"ground":
 		_player.facing = PlayerMotion.yaw_of(offset.normalized())
 	_player.visual.play(&"pickup" if target is ItemPickup else &"interact")
-	target.interact(_player)
+	target.call(&"interact", _player)
 	_timer = 0.0
 
 

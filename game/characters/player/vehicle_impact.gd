@@ -50,7 +50,10 @@ func _scan() -> void:
 		var car := node as Vehicle
 		if car == null or car.linear_velocity.length_squared() < 0.09:
 			continue
-		if car.global_position.distance_squared_to(_player.global_position) < SCAN_RANGE * SCAN_RANGE:
+		if (
+			car.global_position.distance_squared_to(_player.global_position)
+			< SCAN_RANGE * SCAN_RANGE
+		):
 			_near.append(car)
 
 

@@ -15,9 +15,7 @@ static func find(player: Player) -> Dictionary:
 	query.collision_mask = Layers.WORLD | Layers.INTERACTABLE
 	var space := player.get_world_3d().direct_space_state
 	for height: float in [0.9, 0.1]:
-		query.transform = Transform3D(
-			Basis.IDENTITY, player.global_position + Vector3.UP * height
-		)
+		query.transform = Transform3D(Basis.IDENTITY, player.global_position + Vector3.UP * height)
 		for hit in space.intersect_shape(query, 6):
 			var area := hit["collider"] as Area3D
 			if area != null and area.is_in_group("ladders"):
