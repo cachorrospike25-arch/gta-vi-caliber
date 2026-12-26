@@ -50,16 +50,16 @@ func _shoots() -> void:
 	_d.check("sees the player", gun.can_see_target())
 	await _d.seconds(4.0)
 	_d.check("fires in bursts", hits.size() >= 4 and hits.size() <= 14, hits.size())
+	var missed := func(hit: Dictionary) -> bool: return float(hit.get("damage", 0.0)) <= 0.0
 	var lost := 0.0
-	for _i in 40:
+	for _i in 60:
 		await _d.seconds(0.5)
 		lost += 100.0 - player.health
 		player.vitals.revive()
-		if lost > 0.0 and not reloads.is_empty():
+		if lost > 0.0 and not reloads.is_empty() and hits.any(missed):
 			break
 	_d.check("hits sometimes", lost > 0.0, lost)
 	_d.check("has to reload", not reloads.is_empty(), gun.clip)
-	var missed := func(hit: Dictionary) -> bool: return float(hit.get("damage", 0.0)) <= 0.0
 	_d.check("misses too", hits.any(missed), hits.size())
 	npc.queue_free()
 	await _d.ticks(2)

@@ -10,6 +10,8 @@ const FORWARD: float = 8.5
 const FAST_FORWARD: float = 14.0
 const FLARE_FORWARD: float = 4.5
 const TURN: float = 1.15
+const RESPONSE: float = 9.0
+const CATCH: float = 1.8
 
 var _heading: float = 0.0
 var _bank: float = 0.0
@@ -48,7 +50,9 @@ func tick(delta: float) -> void:
 	var forward := lerpf(lerpf(FORWARD, FAST_FORWARD, dive), FLARE_FORWARD, flare)
 	var target := PlayerMotion.forward_of(_heading) * forward + Vector3.DOWN * sink
 	target += Vector3(Weather.wind.x, 0.0, Weather.wind.z) * 0.4
-	player.velocity = player.velocity.move_toward(target, 9.0 * delta)
+	# The faster the fall, the harder the canopy catches it.
+	var catching := RESPONSE + maxf(-player.velocity.y - sink, 0.0) * CATCH
+	player.velocity = player.velocity.move_toward(target, catching * delta)
 	player.turn_toward(_heading, 6.0, delta)
 	if is_instance_valid(_canopy):
 		_canopy.pose(_bank, dive - flare)

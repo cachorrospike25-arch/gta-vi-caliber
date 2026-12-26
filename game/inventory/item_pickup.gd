@@ -132,6 +132,8 @@ func collect(by: Node3D) -> bool:
 	if amount <= 0:
 		Events.notify.emit("Sem espaço para %s." % ItemDb.get_item(item_id).name, &"warning")
 		return false
+	if uid != &"":
+		Inventory.discover(item_id)
 	if item_id != CASH:
 		Events.notify.emit(_receipt(amount), &"success")
 	quantity -= amount
@@ -150,7 +152,7 @@ func collect(by: Node3D) -> bool:
 func _receipt(amount: int) -> String:
 	var item := ItemDb.get_item(item_id)
 	var text := item.name if amount == 1 else "%s ×%d" % [item.name, amount]
-	if item.data.has("set"):
+	if uid != &"" and item.data.has("set"):
 		var found := mini(int(Inventory.discovered.get(item_id, 0)), int(item.data["set"]))
 		text += "  %d/%d" % [found, item.data["set"]]
 	return text
