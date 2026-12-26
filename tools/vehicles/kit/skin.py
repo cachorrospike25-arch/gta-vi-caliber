@@ -175,7 +175,7 @@ class Charts:
         if chart == "any":
             return np.ones(len(p), dtype=bool)
         if chart == "side":
-            return n[:, 0] > 0.25
+            return n[:, 0] > 0.15
         if chart == "belt":
             # Lamps may wrap a little onto the wings, but not onto the bonnet.
             u, gap = _nearest(self.plan, self.plan_arc, p[:, :2], self.plan_tree)
