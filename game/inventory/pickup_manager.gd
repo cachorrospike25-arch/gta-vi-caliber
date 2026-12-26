@@ -62,7 +62,6 @@ static func now() -> float:
 	return float(Clock.day) * 24.0 + Clock.hour()
 
 
-## Seen from outside: is this catalogue entry gone right now?
 ## The pickup or container standing at a spot right now, or null.
 static func find(uid: StringName) -> Node3D:
 	if not is_instance_valid(_current) or not is_instance_valid(_current._live.get(uid)):
@@ -70,6 +69,7 @@ static func find(uid: StringName) -> Node3D:
 	return _current._live[uid]
 
 
+## Was it taken and is it not back yet?
 func is_taken(uid: StringName) -> bool:
 	return float(_taken.get(uid, -INF)) > now()
 
