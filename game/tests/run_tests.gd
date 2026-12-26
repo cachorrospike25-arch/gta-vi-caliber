@@ -4,7 +4,7 @@ extends SceneTree
 ##
 ## Discovers res://tests/unit/test_*.gd. Each test script extends RefCounted;
 ## every zero-argument method whose name starts with "test_" is executed and
-## passes iff it returns true. (Roadmap: replace with vendored gdUnit4.)
+## passes iff it returns true and raises no script error.
 
 const UNIT_DIR: String = "res://tests/unit"
 
@@ -12,6 +12,7 @@ const UNIT_DIR: String = "res://tests/unit"
 func _initialize() -> void:
 	var passed := 0
 	var failed := 0
+	var log := TestErrorLog.start()
 
 	var dir := DirAccess.open(UNIT_DIR)
 	if dir == null:
@@ -28,7 +29,9 @@ func _initialize() -> void:
 			var method_name: String = method["name"]
 			if not method_name.begins_with("test_") or method["args"].size() > 0:
 				continue
-			if suite.call(method_name) == true:
+			var errors_before := log.script_errors().size()
+			var is_ok: bool = suite.call(method_name) == true
+			if is_ok and log.script_errors().size() == errors_before:
 				passed += 1
 			else:
 				failed += 1

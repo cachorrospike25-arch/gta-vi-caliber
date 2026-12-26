@@ -4,7 +4,8 @@ extends Node
 ## Creates every module's root node in a fixed order; modules find each other
 ## through Game and Events, never through node paths.
 ##
-## Test hook: `godot --path game -- --autostart` skips the menu.
+## Test hooks: `godot --path game -- --autostart` skips the menu; `--report`
+## prints a line when the session is playable (used by tools/export.sh).
 
 const START_POI: StringName = &"home_workshop"
 const PLAYER_SCENE: PackedScene = preload("res://characters/player/player.tscn")
@@ -71,6 +72,8 @@ func start_session(is_new_game: bool) -> void:
 	Sound.set_music(&"explore")
 	Events.game_started.emit(not loaded)
 	Missions.begin_session(not loaded)
+	if "--report" in OS.get_cmdline_user_args():
+		print("session: playing at %s" % player.global_position)
 
 
 func end_session() -> void:

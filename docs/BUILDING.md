@@ -1,86 +1,74 @@
-# Building & running
+# Rodar, testar e exportar
 
-## TL;DR (game only — most contributors)
+## Rodar
 
-You need **Godot 4.6+** and **git-lfs**. No compiler, no build step.
+Você precisa do **Godot 4.6.3** (a versão padrão, não a .NET) e do **git-lfs**.
+Não há nada para compilar.
 
-```bash
-# macOS
-brew install --cask godot && brew install git-lfs && git lfs install
-
-# Linux: grab Godot from https://godotengine.org/download or your package
-# manager; git-lfs from your package manager.
-
-# Windows: https://godotengine.org/download + https://git-lfs.com
-```
+- Windows e macOS: <https://godotengine.org/download> e <https://git-lfs.com>
+- Linux: o Godot do site acima e o `git-lfs` da sua distribuição
 
 ```bash
-git clone https://github.com/duolahypercho/gta-vi-caliber.git
+git lfs install
+git clone -b claude/charming-mendel-byga1i https://github.com/cachorrospike25-arch/gta-vi-caliber.git
 cd gta-vi-caliber
+godot -e --path game     # abre o editor; a primeira importação demora
+godot --path game        # joga
 ```
 
-Then either open `game/project.godot` in the Godot editor and press **F5**,
-or from the terminal:
+No editor, **F5** inicia o jogo.
+
+## Controles
+
+| Ação | Teclado e mouse | Controle |
+| --- | --- | --- |
+| Andar / olhar | WASD / mouse | analógicos |
+| Correr, pular, agachar | Shift, Espaço, Ctrl ou C | clique do analógico esquerdo, A, B |
+| Interagir / entrar em veículo | E / F | X / Y |
+| Mirar / atirar | botão direito / esquerdo do mouse | LT / RT |
+| Recarregar / golpe | R / Q | |
+| Trocar equipamento | roda do mouse ou 1 a 8 | LB / RB |
+| Item rápido, inventário, mapa, celular | X, I ou Tab, M, P | direcional para baixo, sem botão, Back, direcional para cima |
+| Acelerar / frear | W / S | RT / LT |
+| Freio de mão, buzina, faróis | Espaço, H, L | RB, clique do analógico esquerdo, direcional para a esquerda |
+| Câmera do veículo / estação de rádio | V / . | sem botão / direcional para a direita |
+| Olhar para trás | B | clique do analógico direito |
+| Salvamento rápido / pausa | F5 / Esc | sem botão / Start |
+
+Tudo pode ser trocado em Configurações > Controles.
+
+## Verificar
 
 ```bash
-godot --path game        # run the game
-godot -e --path game     # open the editor
+pipx install "gdtoolkit==4.*"   # gdformat e gdlint, uma vez
+tools/check.sh                  # formato, lint, importação e testes
+tools/check.sh --fix            # formata antes
 ```
 
-You should be standing on a sunlit ground plane, able to walk (WASD), sprint
-(Shift), jump (Space), and look around (mouse; Esc releases the cursor).
-
-## The local CI gate
-
-Code PRs must pass:
+## Ferramentas
 
 ```bash
-pipx install "gdtoolkit==4.*"   # gdformat + gdlint, one-time
-tools/check.sh
+tools/export.sh all                                   # builds em build/linux e build/windows
+tools/shot.sh --pos=1100,2,1625 --look=1100,2,1700 --ground --out=/tmp/foto.png
+godot --headless --path game res://dev/probe.tscn     # custo por quadro por região
 ```
 
-`tools/check.sh` runs exactly what CI runs: format check → lint → headless
-project import → scene smoke test → unit tests. Green locally means green in
-CI. `tools/check.sh --fix` auto-formats before checking.
+- `tools/export.sh` pede os modelos de exportação da mesma versão do Godot
+  (Editor > Gerenciar Modelos de Exportação) e testa o build do Linux.
+- `tools/shot.sh` renderiza sem placa de vídeo (Xvfb e lavapipe). Serve para
+  conferir a imagem, não a velocidade.
 
-## Building the native engine modules (optional)
+## Geradores de conteúdo
 
-The game runs fully without them — native modules are accelerators, and the
-sandbox currently uses none. You only need this if you're working in
-`engine/`.
+Modelos, texturas, sons e ícones são gerados por scripts em `tools/<módulo>/` e
+os resultados já estão no repositório: só é preciso rodá-los para mudar o
+conteúdo. O que cada um exige está em `docs/modules/<módulo>.md`.
 
-Prerequisites: a C++17 compiler, Python 3, SCons (`pipx install scons`).
+## Problemas comuns
 
-```bash
-cd engine
-git submodule update --init --recursive   # pulls godot-cpp
-scons platform=macos target=template_debug    # or platform=linux / windows
-```
-
-Output lands in `game/bin/` and the matching `.gdextension` manifest makes
-Godot pick it up on next editor start. Details and module-authoring guidance:
-[../engine/README.md](../engine/README.md) and
-[ARCHITECTURE.md](ARCHITECTURE.md).
-
-## Headless / CI reference
-
-What CI does, should you need to reproduce it exactly:
-
-```bash
-gdformat --check game/scripts game/tests
-gdlint game/scripts game/tests
-godot --headless --path game --import        # validates project + resources
-godot --headless --path game --script tests/smoke_test.gd
-godot --headless --path game --script tests/run_tests.gd
-```
-
-## Troubleshooting
-
-- **Textures/models missing after clone** → you cloned without LFS. Run
+- **Modelos ou texturas ausentes depois do clone**: faltou o LFS. Rode
   `git lfs install && git lfs pull`.
-- **`godot: command not found` (macOS)** → the cask installs the app bundle;
-  add an alias: `alias godot="/Applications/Godot.app/Contents/MacOS/Godot"`.
-- **Editor shows broken dependencies on first open** → let the import finish
-  (bottom progress bar), then `Project → Reload Current Project`.
-- **`tools/check.sh` says gdformat missing** → `pipx install "gdtoolkit==4.*"`
-  (and `pipx ensurepath` if `pipx` is new on your machine).
+- **Dependências quebradas na primeira abertura**: espere a importação acabar
+  e use Projeto > Recarregar Projeto Atual.
+- **Tela preta ou lentidão extrema**: o jogo usa Vulkan (Forward+). Atualize o
+  driver de vídeo e baixe a qualidade em Configurações > Gráficos.

@@ -16,6 +16,11 @@ const SCENES: PackedStringArray = [
 var _index: int = -1
 var _current: Node = null
 var _failures: PackedStringArray = []
+var _log: TestErrorLog
+
+
+func _initialize() -> void:
+	_log = TestErrorLog.start()
 
 
 func _process(_delta: float) -> bool:
@@ -57,6 +62,7 @@ func _fail(scene_path: String, message: String) -> void:
 
 
 func _finish() -> bool:
+	_failures.append_array(_log.errors())
 	if _failures.is_empty():
 		print("smoke test: OK (%d scenes)" % SCENES.size())
 		quit(0)
