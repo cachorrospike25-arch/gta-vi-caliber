@@ -96,7 +96,7 @@ no grupo `damageable` e tem `apply_damage(amount, info)`. A física é a Jolt.
 | `tools/export.sh` | o jogo exportado também chega a uma sessão |
 | `dev/probe.tscn` | custo por quadro viajando rápido por seis regiões |
 
-`tools/check.sh` roda formato, lint, importação e os cinco primeiros. Um erro
+`tools/check.sh` roda formato, lint, importação e os cinco primeiros, em paralelo. Um erro
 de script no log reprova o teste mesmo que o resultado final esteja certo.
 
 ## Orçamento de desempenho (1080p, placa intermediária)
