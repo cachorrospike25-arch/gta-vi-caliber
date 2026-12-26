@@ -141,6 +141,35 @@ static func describe(action: StringName) -> Dictionary:
 static func describe_event(event: InputEvent) -> Dictionary:
 	var result := {"type": &"key", "text": "", "icon": &"", "button": -1}
 	if event is InputEventMouseButton:
+		var icons := {
+			MOUSE_BUTTON_LEFT: &"mouse_left",
+			MOUSE_BUTTON_RIGHT: &"mouse_right",
+			MOUSE_BUTTON_MIDDLE: &"mouse_wheel",
+			MOUSE_BUTTON_WHEEL_UP: &"mouse_wheel",
+			MOUSE_BUTTON_WHEEL_DOWN: &"mouse_wheel",
+		}
+		var index := (event as InputEventMouseButton).button_index
+		if icons.has(index):
+			result["type"] = &"icon"
+			result["icon"] = icons[index]
+		result["text"] = event_name(event)
+	elif event is InputEventJoypadButton:
+		result["type"] = &"pad"
+		result["button"] = int((event as InputEventJoypadButton).button_index)
+		result["text"] = event_name(event)
+	elif event is InputEventJoypadMotion:
+		result["type"] = &"pad"
+		result["text"] = event_name(event)
+	else:
+		result["text"] = event_name(event)
+	return result
+
+
+## Readable name of one binding ("Espaço", "Mouse esquerdo", "RT").
+static func event_name(event: InputEvent) -> String:
+	if event is InputEventKey:
+		return _key_name(event)
+	if event is InputEventMouseButton:
 		var button := int((event as InputEventMouseButton).button_index)
 		return MOUSE_NAMES.get(button, "Mouse %d" % button)
 	if event is InputEventJoypadButton:
