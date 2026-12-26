@@ -1,7 +1,7 @@
 # AGENTS.md — repo contract for AI agents
 
-You are contributing to an original open-source open-world game built on
-Godot 4.6 (GDScript) with optional C++ GDExtension modules. Humans and agents
+You are contributing to **Maré de Ferro**, an original open-source open-world
+game built on Godot 4.6 (GDScript) with optional C++ GDExtension modules. Humans and agents
 follow the same rules; this file is the machine-readable summary.
 
 ## Ground truth
@@ -17,7 +17,7 @@ follow the same rules; this file is the machine-readable summary.
 ## Definition of done (every change)
 
 ```bash
-tools/check.sh   # format + lint + headless import + smoke test + unit tests
+tools/check.sh   # format + lint + import + compile + smoke + unit + session tests
 ```
 
 Must exit 0. If you cannot run Godot headless in your environment, say so
@@ -29,7 +29,7 @@ explicitly in the PR body — do not claim checks passed.
    character after your change.
 2. Typed GDScript only; tabs; `snake_case` files; `PascalCase` class names.
 3. Extract testable logic into plain `RefCounted`/static-function classes
-   (pattern: `game/scripts/player/player_motion.gd`) and add a
+   (pattern: `game/characters/player/player_motion.gd`) and add a
    `game/tests/unit/test_*.gd` for it.
 4. Do not edit `game/addons/**` (vendored), generated `.uid` / `.import`
    files by hand, or `game/bin/**` (build artifacts).
