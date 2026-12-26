@@ -43,13 +43,28 @@ func add(id: StringName, quantity: int = 1) -> int:
 		return 0
 	var is_new := not items.has(id)
 	items[id] = count(id) + fitted
-	if item.data.has("set"):
-		discovered[id] = int(discovered.get(id, 0)) + fitted
 	if is_new:
 		_welcome(item)
 	Events.inventory_changed.emit()
 	_announce_ammo(id)
 	return fitted
+
+
+## A piece of a collection was found at its own place in the world; bought,
+## given or dropped ones do not count. The last piece pays the reward.
+func discover(id: StringName) -> void:
+	var item := ItemDb.get_item(id)
+	if item == null or not item.data.has("set"):
+		return
+	var found := int(discovered.get(id, 0)) + 1
+	if found > int(item.data["set"]):
+		return
+	discovered[id] = found
+	if found == int(item.data["set"]):
+		Economy.earn(item.data["reward"], "Coleção completa")
+		Game.add_stat(&"collections_completed")
+		var text := "Coleção completa: %s. Um colecionador pagou R$ %d."
+		Events.notify.emit(text % [item.name, item.data["reward"]], &"success")
 
 
 ## First copy of something: a loaded clip and a quick slot, if one is free.

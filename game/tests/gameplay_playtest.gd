@@ -16,6 +16,7 @@ const RUNS: Dictionary = {
 	"items": "res://tests/playtest/items_run.gd",
 	"combat": "res://tests/playtest/combat_run.gd",
 	"npc": "res://tests/playtest/npc_run.gd",
+	"gear": "res://tests/playtest/gear_run.gd",
 	# Last: it replaces the course by the real game.
 	"session": "res://tests/playtest/session_run.gd",
 }

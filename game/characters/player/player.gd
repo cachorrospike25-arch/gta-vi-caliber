@@ -26,6 +26,7 @@ var vehicles: PlayerVehicles
 var body: PlayerBody
 var interaction: PlayerInteraction
 var impacts: VehicleImpact
+var crowd: PlayerCrowd
 var state: PlayerState
 
 var health: float:
@@ -88,6 +89,7 @@ func _ready() -> void:
 	body = PlayerBody.new(self, $Collision)
 	interaction = PlayerInteraction.new(self)
 	impacts = VehicleImpact.new(self)
+	crowd = PlayerCrowd.new(self)
 	body.set_solid(true)
 	_build_states()
 	visual.setup(self)
@@ -144,6 +146,8 @@ func _physics_process(delta: float) -> void:
 	water_depth = WaterProbe.depth_at(global_position)
 	jump_clock.tick(delta, is_on_floor(), input.jump_pressed)
 	state.tick(delta)
+	if state.id == &"ground":
+		crowd.tick()
 	impacts.tick(delta)
 	var resting := velocity.length_squared() < 9.0
 	vitals.tick(delta, _is_submerged(), resting)
@@ -269,7 +273,7 @@ func noise_radius() -> float:
 ## Injuries and heavy gear slow the player a little.
 func speed_scale() -> float:
 	var hurt := 0.88 if health < max_health * 0.2 else 1.0
-	return hurt * equipment.speed_scale()
+	return hurt * equipment.speed_scale() * crowd.drag
 
 
 func eye_position() -> Vector3:

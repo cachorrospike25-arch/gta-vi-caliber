@@ -6,7 +6,7 @@ extends RefCounted
 ## data keys by use:
 ##   consumable  heal, stamina, boost (s of free stamina), armor, breath
 ##   tool        tool (which behaviour), zoom, breath, capacity, repair
-##   collectible set (counts toward a collection) or sell only
+##   collectible set (size of the collection) and reward, or sell only
 
 const ROWS: Dictionary = {
 	&"ammo":
@@ -256,7 +256,7 @@ const ROWS: Dictionary = {
 			"text": "Prata escurecida pelo sal. Alguém pagou uma travessia com ela.",
 			"price": 150,
 			"stack": 20,
-			"data": {"set": 10},
+			"data": {"set": 10, "reward": 3000},
 		},
 		{
 			"id": &"old_tile",
@@ -264,7 +264,7 @@ const ROWS: Dictionary = {
 			"text": "Azul de uma fachada que não existe mais.",
 			"price": 90,
 			"stack": 20,
-			"data": {"set": 8},
+			"data": {"set": 8, "reward": 1800},
 		},
 		{
 			"id": &"bottle_letter",
@@ -272,7 +272,7 @@ const ROWS: Dictionary = {
 			"text": "O papel está seco. A letra, apressada.",
 			"price": 60,
 			"stack": 20,
-			"data": {"set": 8},
+			"data": {"set": 8, "reward": 2200},
 		},
 		{
 			"id": &"radio_tape",
@@ -280,7 +280,7 @@ const ROWS: Dictionary = {
 			"text": "Gravação pirata de uma madrugada qualquer. Ou não tão qualquer.",
 			"price": 75,
 			"stack": 20,
-			"data": {"set": 6},
+			"data": {"set": 6, "reward": 1500},
 		},
 		{
 			"id": &"queen_shell",
@@ -288,7 +288,7 @@ const ROWS: Dictionary = {
 			"text": "Dizem que nela se ouve o Estrela de Ferro.",
 			"price": 110,
 			"stack": 20,
-			"data": {"set": 6},
+			"data": {"set": 6, "reward": 1500},
 		},
 		{
 			"id": &"copper_scrap",
