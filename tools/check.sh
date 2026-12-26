@@ -2,11 +2,13 @@
 # The local gate: the same checks as CI. Exit 0 only when all pass.
 # Usage: tools/check.sh [--fix]     (--fix formats the code first)
 # Prints one line per check and the useful lines of a failure; the complete
-# logs stay in build/check/. Set GODOT_BIN if `godot` is not in the PATH.
+# logs stay in build/check/. Set GODOT if `godot` is not in the PATH.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-GODOT_BIN="${GODOT_BIN:-godot}"
+GODOT_BIN="${GODOT_BIN:-${GODOT:-godot}}"
+MAC_GODOT="/Applications/Godot.app/Contents/MacOS/Godot"
+command -v "$GODOT_BIN" >/dev/null 2>&1 || [[ ! -x "$MAC_GODOT" ]] || GODOT_BIN="$MAC_GODOT"
 LOGS="$PWD/build/check"
 GD_DIRS=(game/audio game/characters game/dev game/economy game/environment game/interface game/inventory game/missions game/npcs game/police game/systems game/tests game/vehicles game/weapons game/world)
 CHECKS=()
