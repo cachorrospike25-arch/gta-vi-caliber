@@ -52,6 +52,10 @@ gdlint "${GD_DIRS[@]}"
 step "headless import"
 "$GODOT_BIN" --headless --path game --import
 
+# --- 3b. compile every script, scene and shader ------------------------------
+step "compile test"
+"$GODOT_BIN" --headless --path game --script res://tests/compile_test.gd
+
 # --- 4. smoke test (main scene boots, player rig present) --------------------
 step "smoke test"
 "$GODOT_BIN" --headless --path game --script res://tests/smoke_test.gd
