@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter">
+  <path d="M15 55 V27 A17 17 0 0 1 49 27 V55 Z"/>
+  <path d="M25 10 V6 H39 V10"/>
+  <path d="M23 37 H41 V48 H23 Z"/>
+  <path d="M26 24 H38"/>
+</svg>
