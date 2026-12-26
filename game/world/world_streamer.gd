@@ -58,7 +58,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	var began := Time.get_ticks_usec()
 	_track(delta)
-	WorldMaterials.update(_view_position())
+	WorldMaterials.update()
 	_lamps.update(delta, _view_position(), _heading)
 	_since_plan += delta
 	if _since_plan > 0.25 or _loading > 0:
