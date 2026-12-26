@@ -177,7 +177,8 @@ class Canvas:
         normal = np.stack([-right, down, np.ones_like(right)], axis=-1)
         normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
         cavity = ndimage.gaussian_filter(self.height, 0.012 / self.pixel) - self.height
-        shade = np.clip(self.shade - np.clip(cavity * 110.0, -0.05, 0.3), 0.3, 1.0)
+        # 0.8 is neutral cloth, above it the fabric is worn lighter.
+        shade = np.clip(self.shade - np.clip(cavity * 110.0, -0.05, 0.3), 0.3, 1.25) * 0.8
         result = np.concatenate(
             [normal[..., :2] * 0.5 + 0.5, shade[..., None], np.clip(self.trim, 0, 1)[..., None]], axis=-1
         )

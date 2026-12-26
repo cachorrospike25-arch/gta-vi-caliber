@@ -15,7 +15,7 @@ import faces
 import mhdata
 import meshes
 import raster
-from regions import regions
+from regions import regions, smoothstep
 
 BODY_SHAPES = {
     "male": ("thin", "heavy", "muscular", "belly", "slim_hips"),
@@ -41,8 +41,60 @@ class Skin:
         extra = ["helper-l-eye", "helper-r-eye", "helper-upper-teeth", "helper-lower-teeth", "helper-tongue"]
         extra += ["helper-%s-eyelashes-%d" % (s, i) for s in "lr" for i in (1, 2)]
         self.inner = np.concatenate([base.quads(g) for g in extra])
-        self.points = self.body.points
+        self.points = self.body.points.copy()
+        self.fabric = np.zeros(len(self.points))
+        self.wear_underwear()
         self.normals = self.normals_of(self.points)
+
+    def wear_underwear(self) -> None:
+        """Turns hips (and a woman's chest) into fitted sportswear: the
+        surface is smoothed and lifted, and marked as fabric."""
+        r, pivots = self.region, self.body.pivots
+        hips, chest = pivots["thigh.L"][1], pivots["chest"][1]
+        leg = np.where(r.leg_share > 0.35, r.leg, -1.0)
+        reach = 0.30 if self.gender == "male" else 0.13
+        # Metres inside the edge, so that the hem interpolates to a clean line.
+        inside = np.minimum(hips + 0.085 - r.height, (reach - leg) * 0.42)
+        inside = np.where((r.arm_share > 0.01) | (r.height < pivots["shin.L"][1]), -1.0, inside)
+        if self.gender == "female":
+            top = np.minimum(r.height - chest + 0.095, chest + 0.088 - r.height + 0.25 * np.maximum(-self.points[:, 2], 0))
+            top = np.minimum(top, (0.40 - r.arm_share) * 0.08)
+            inside = np.maximum(inside, top)
+        wear = inside > -0.012
+        wear[mhdata.BODY_COUNT :] = False
+        count = len(self.points)
+        links = np.concatenate([self.quads[:, [0, 1]], self.quads[:, [1, 2]], self.quads[:, [2, 3]], self.quads[:, [3, 0]]])
+        links = np.concatenate([links, links[:, ::-1]])
+        degree = np.maximum(np.bincount(links[:, 0], minlength=count), 1)[:, None]
+        points = self.points.copy()
+        depth = np.zeros(count)
+        inner = wear.astype(float)
+        for _ in range(6):
+            depth += inner
+            least = np.ones(count)
+            np.minimum.at(least, links[:, 0], inner[links[:, 1]])
+            inner = np.minimum(inner, least)
+        blend = np.clip((depth - 1) / 4, 0, 1)[:, None]
+        for _ in range(60):
+            mean = np.zeros_like(points)
+            np.add.at(mean, links[:, 0], points[links[:, 1]])
+            points = points + (mean / degree - points) * 0.6 * blend
+        normals = raster.vertex_normals(points, self.triangles)
+        lift = 0.0012 + 0.0025 * blend[:, 0]
+        gap = np.einsum("ij,ij->i", points - self.points, normals)
+        # Spread every push over the neighbourhood: fabric spans small shapes.
+        push = np.maximum(lift - gap, 0)
+        for k in range(34):
+            around = np.zeros(count)
+            if k < 6:
+                np.maximum.at(around, links[:, 0], push[links[:, 1]])
+                push = np.maximum(push, around * 0.96)
+            else:
+                np.add.at(around, links[:, 0], push[links[:, 1]])
+                push = push + (around / degree[:, 0] - push) * 0.6
+        points = points + normals * (push * np.minimum(blend[:, 0] * 2 + 0.3, 1))[:, None]
+        self.points = np.where(wear[:, None], points, self.points)
+        self.fabric = np.clip(0.5 + inside / 0.03, 0, 1) * wear
 
     def normals_of(self, points: np.ndarray) -> np.ndarray:
         skin = raster.vertex_normals(points, self.triangles)
@@ -92,6 +144,13 @@ class Skin:
 
     def head_mesh(self) -> meshes.Mesh:
         return atlas.head_mesh(self, self.head_faces)
+
+    def neck_colors(self, mesh: meshes.Mesh) -> np.ndarray:
+        """Vertex colours of the head: green marks the base of the neck."""
+        colors = np.zeros((len(mesh.source), 4))
+        colors[:, 1] = smoothstep(-0.012, -0.040, self.region.neck[mesh.source])
+        colors[:, 3] = 1.0
+        return colors
 
     def eye_mesh(self) -> tuple:
         """Eyes, teeth and tongue. UV is the direction seen from the eye centre."""
@@ -168,17 +227,14 @@ class Skin:
         if piece == "feet":
             return leg.min(axis=1) > 1.86
         assert piece == "torso"
-        torso = ~self.head_faces & (height > hips + 0.015)
-        if self.gender == "female":
-            torso &= ~self.chest_faces()
-        return torso
+        return ~self.head_faces & ~self.piece_mask("legs") & (leg.min(axis=1) < 0.3) & (height > hips - 0.15)
 
-    def chest_faces(self) -> np.ndarray:
-        """Covered by every female top, so it is not even in the asset."""
-        centre = self.points[self.quads].mean(axis=1)
-        bust = self.body.pivots["chest"][1] + 0.005
-        inside = (np.abs(centre[:, 0]) < 0.135) & (np.abs(centre[:, 1] - bust) < 0.062)
-        return inside & (centre[:, 2] < self.body.pivots["chest"][2] - 0.03)
+    def fabric_colors(self, mesh: meshes.Mesh) -> np.ndarray:
+        """Vertex colours of a body piece: red marks underwear."""
+        colors = np.zeros((len(mesh.source), 4))
+        colors[:, 0] = self.fabric[mesh.source]
+        colors[:, 3] = 1.0
+        return colors
 
     def piece(self, piece: str) -> meshes.Mesh:
         mask = self.piece_mask(piece)

@@ -51,10 +51,26 @@ class Glb:
         self.json["accessors"].append(entry)
         return len(self.json["accessors"]) - 1
 
-    def sparse(self, array):
+    def directions(self, array, coarse):
+        """Unit vectors in 4 (coarse) or 8 bytes."""
+        kind, top, code, stride = (np.int8, 127, 5120, 4) if coarse else (np.int16, 32767, 5122, 8)
+        data = np.zeros((len(array), 4), dtype=kind)
+        data[:, :3] = np.round(np.clip(array, -1, 1) * top)
+        while len(self.blob) % 4:
+            self.blob.append(0)
+        view = {"buffer": 0, "byteOffset": len(self.blob), "byteLength": data.nbytes}
+        view.update(byteStride=stride, target=34962)
+        self.blob += data.tobytes()
+        self.json["bufferViews"].append(view)
+        entry = {"bufferView": len(self.json["bufferViews"]) - 1, "componentType": code}
+        entry.update(count=len(data), type="VEC3", normalized=True)
+        self.json["accessors"].append(entry)
+        return len(self.json["accessors"]) - 1
+
+    def sparse(self, array, least=2e-6):
         """VEC3 floats that are mostly zero: stores only the changed rows."""
         data = np.asarray(array, dtype=np.float32)
-        moved = np.flatnonzero(np.abs(data).max(axis=1) > 2e-6)
+        moved = np.flatnonzero(np.abs(data).max(axis=1) > least)
         if len(moved) > 0.8 * len(data):
             return self.accessor(data, "VEC3", bounds=True)
         entry = {"componentType": FLOAT, "count": len(data), "type": "VEC3"}
@@ -125,7 +141,7 @@ class Glb:
             count = len(surface["points"])
             attributes = {
                 "POSITION": self.accessor(surface["points"], "VEC3", target=34962, bounds=True),
-                "NORMAL": self.accessor(surface["normals"], "VEC3", target=34962),
+                "NORMAL": self.directions(surface["normals"], surface.get("coarse", False)),
                 "TEXCOORD_0": self.accessor(flipped(surface["uvs"]), "VEC2", target=34962),
             }
             if surface.get("tangents") is not None:
@@ -153,12 +169,10 @@ class Glb:
             targets = []
             for shape in shapes:
                 points, normals = surface["morphs"].get(shape, (surface["points"], surface["normals"]))
-                targets.append(
-                    {
-                        "POSITION": self.sparse(points - surface["points"]),
-                        "NORMAL": self.sparse(normals - surface["normals"]),
-                    }
-                )
+                entry = {"POSITION": self.sparse(points - surface["points"], surface.get("least", 2e-6))}
+                if not surface.get("coarse"):
+                    entry["NORMAL"] = self.sparse(normals - surface["normals"])
+                targets.append(entry)
             if targets:
                 primitive["targets"] = targets
             primitives.append(primitive)

@@ -90,11 +90,13 @@ class Tress:
             weight = weight * where(self.head.points[self.head.quads].mean(axis=1))
         return self.head.scatter(count, weight, self.random.randint(1 << 30))
 
-    def grow(self, points, normals, length, flow, lift=0.35, gravity=0.2, steps=6, offset=0.004, jitter=0.12, hold=1.0, rise=0.0):
+    def grow(self, points, normals, length, flow, lift=0.35, gravity=0.2, steps=6, offset=0.004, jitter=0.12, hold=1.0, rise=0.0, cling=0.6, frame=0.0):
         """Card spines (n, steps + 1, 3).
 
         flow(p) combing direction; lift 0..1 how much the root stands up;
-        offset: clearance from the head, growing by `rise` along the hair."""
+        offset: clearance from the head, growing by `rise` along the hair;
+        cling: how strongly hair above it settles back onto that height;
+        frame: half width of the face that hair must leave free."""
         count = len(points)
         length = np.broadcast_to(length, (count,))
         noise = self.random.normal(0, jitter, (count, 3))
@@ -108,12 +110,28 @@ class Tress:
             p = spine[-1] + direction * (length / steps)[:, None]
             distance, out = self.head.field.query(p)
             need = np.minimum(offset * min(1.0, t * 2.5) + rise * t, 0.12)
-            p = p + out * np.maximum(need - distance, 0)[:, None]
+            gap = need - distance
+            lying = cling * smoothstep(-0.2, 0.35, out[:, 1]) * (distance < 0.13)
+            p = p + out * np.where(gap > 0, gap, np.maximum(gap, -0.02) * lying)[:, None]
+            if frame:
+                p = self.leave_face(p, frame * min(1.0, t * 3.0))
             gone = p - spine[-1]
             p = spine[-1] + unit(gone) * (length / steps)[:, None]
             direction = unit(p - spine[-1])
             spine.append(p)
         return np.stack(spine, axis=1)
+
+    def leave_face(self, p, width):
+        """Moves points in front of the face to its sides."""
+        eye = self.head.eye
+        front = smoothstep(eye[2] + 0.050, eye[2] + 0.020, p[:, 2])
+        below = smoothstep(eye[1] + 0.066, eye[1] + 0.030, p[:, 1])
+        x = np.abs(p[:, 0])
+        wanted = np.maximum(x, width * (0.80 + 0.25 * smoothstep(0, width, x)))
+        x = x + (wanted - x) * front * below
+        moved = p.copy()
+        moved[:, 0] = np.where(p[:, 0] < 0, -x, x)
+        return moved
 
     def cards(self, spine, width, columns=DENSE, curl=0.0, taper=0.35, shade=1.0, puff=0.75, turn=0.0):
         """Turns spines into flat strips facing away from the head."""
@@ -191,7 +209,7 @@ class Tress:
         self.add(points.reshape(-1, 3), ring.reshape(-1, 3), uv.reshape(-1, 2), colour.reshape(-1, 4), raster.triangulate(quads))
         self.ranks[-1] = np.repeat(self.random.permutation(count) / count, rows * n)
 
-    def shells(self, offsets, grow_mask, column=CURLY, shape=None, scale=34.0):
+    def shells(self, offsets, grow_mask, shape=None, scale=34.0):
         """Copies of the scalp surface; the shader eats holes into them."""
         quads = self.head.quads[grow_mask > 0.35]
         used, inverse = np.unique(quads, return_inverse=True)
@@ -207,7 +225,6 @@ class Tress:
             colour[:, 3] = 0.5
             self.add(points, out, uv, colour, triangles)
             self.ranks[-1] = np.zeros(len(used))
-        del column
 
     def add(self, points, normals, uvs, colors, triangles):
         self.points.append(points)
@@ -241,6 +258,7 @@ class Tress:
             "colors": colors[used],
             "triangles": inverse.reshape(-1, 3),
             "material": "hair",
+            "used": used,
         }
 
 

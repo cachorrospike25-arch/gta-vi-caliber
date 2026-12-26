@@ -6,6 +6,7 @@ import numpy as np
 
 import garment
 import mhdata
+import raster
 import wardrobe_base as base
 from garment import Garment, Panel
 from paint import Canvas
@@ -51,7 +52,28 @@ class FootFrame:
         normal = np.stack([tangent[:, 1], -tangent[:, 0]], axis=1)
         normal /= np.linalg.norm(normal, axis=1, keepdims=True)
         curve = curve + normal * (grow + 0.0035)
+        # Toe room: shoes are longer and rounder in front than the bare foot.
+        s = (curve[:, 0] - self.heel) / self.length
+        front = smoothstep(0.62, 0.98, s)
+        middle = 0.5 * (curve[:, 1].min() + curve[:, 1].max())
+        curve[:, 1] += (curve[:, 1] - middle) * 0.16 * front * (1 - square)
+        curve[:, 0] += self.length * 0.028 * front
+        for _ in range(3):
+            curve = curve * 0.5 + (np.roll(curve, 1, axis=0) + np.roll(curve, -1, axis=0)) * 0.25
         return curve, normal
+
+    def widths(self, grow, square=0.0):
+        """(low, high) limits across the foot as functions of along."""
+        curve, _ = self.outline(grow, 160, square)
+        order = np.argsort(curve[:, 0])
+        low, high = [], []
+        grid = np.linspace(curve[:, 0].min(), curve[:, 0].max(), 60)
+        middle = np.interp(grid, [grid[0], grid[-1]], [curve[order[0], 1], curve[order[-1], 1]])
+        for a, m in zip(grid, middle):
+            near = curve[np.abs(curve[:, 0] - a) < 0.006]
+            low.append(min(near[:, 1].min(), m))
+            high.append(max(near[:, 1].max(), m))
+        return grid, np.array(low), np.array(high)
 
     def place(self, flat, height):
         """(along, across) plus height to 3D."""
@@ -139,13 +161,50 @@ def upper(g, height, clearance=0.006, toe_room=0.005, front=0.0, rounds=26):
     g.name_panels(choose)
     along, _ = foot_measures(g, g.points)
     g.tailor(clearance + toe_room * smoothstep(0.70, 1.0, along), rounds=rounds)
-    g.shaped[:, 1] = np.maximum(g.shaped[:, 1], 0.005)
+    g.shaped[:, 1] = np.maximum(g.shaped[:, 1], 0.003)
+
+
+def toe_box(g, height=0.047, tip=0.040, grow=-0.0015, start=0.50, square=2.8):
+    """Rounds the front of the shell into the box of a real shoe."""
+    points = g.shaped.copy()
+    normals = raster.vertex_normals(points, g.surface.triangles())
+    for side, sign in SIDES:
+        frame = FootFrame(g, side)
+        grid, low, high = frame.widths(grow)
+        mine = np.flatnonzero(points[:, 0] * sign > 0)
+        p = points[mine]
+        along, across = p @ frame.forward, p @ frame.right
+        stretch = smoothstep(0.55, 1.0, (along - frame.heel) / frame.length)
+        end = along.max()
+        along = along + stretch * (grid[-1] - 0.004 - end)
+        s = (along - frame.heel) / frame.length
+        lo, hi = np.interp(along, grid, low), np.interp(along, grid, high)
+        middle, half = 0.5 * (lo + hi), np.maximum(0.5 * (hi - lo), 1e-4)
+        r = (across - middle) / half
+        # How far the bare shell reaches at this place, to fill the width.
+        reach = np.ones(len(p)) * 1e-3
+        order = np.argsort(along)
+        for i in order:
+            reach[i] = np.abs(r[np.abs(along - along[i]) < 0.006]).max()
+        r = np.clip(r / reach, -1, 1) * 0.985
+        blend = smoothstep(start, start + 0.18, s)
+        top = np.interp(s, [start, 0.74, 0.92], [0.0, height, tip])
+        front = np.clip((s - 0.84) / (grid[-1] / frame.length - frame.heel / frame.length - 0.84), 0, 1)
+        dome = (1 - np.abs(r) ** square) ** (1 / square) * (1 - front**2.6) ** (1 / 2.6)
+        above = normals[mine, 1] > -0.25
+        high_y = np.where(above, np.maximum(top * dome, p[:, 1] * (1 - blend)), np.minimum(p[:, 1], 0.004))
+        y = p[:, 1] + (high_y - p[:, 1]) * blend
+        across = across + (middle + r * half - across) * blend
+        points[mine] = frame.forward * along[:, None] + frame.right * across[:, None]
+        points[mine, 1] = np.maximum(y, 0.003)
+    average = g.surface.laplacian()
+    for _ in range(4):
+        points = points + (average @ points - points) * 0.45
+    g.shaped = points
 
 
 def laces(g, start=0.42, end=0.66, count=5, width=0.055, lift=0.004):
     """Flat laces across the instep, following the shell."""
-    import cloth
-
     for side, _ in SIDES:
         frame = FootFrame(g, side)
         centre = (g.pivots["toe" + side] + g.pivots["foot" + side]) * 0.5
@@ -178,7 +237,6 @@ def laces(g, start=0.42, end=0.66, count=5, width=0.055, lift=0.004):
             if part.normals[:, 1].mean() < 0:
                 part.triangles = part.triangles[:, ::-1]
                 part.normals = -part.normals
-    del cloth
 
 
 def shoe_maps(c, g):
@@ -205,9 +263,10 @@ def ink(c, mask, depth=0.0012, edge=0.0015, trim=None):
 def sneakers(gender, name="sneakers"):
     g = Garment(name, gender)
     upper(g, 0.092, 0.0055, 0.006, front=0.006)
+    toe_box(g)
     g.unfold()
     for side, _ in SIDES:
-        sole(g, side, 0.022, grow=0.008, flare=0.004, spring=0.012, top=0.014)
+        sole(g, side, 0.022, grow=0.0075, flare=0.003, spring=0.010, top=0.016)
     laces(g)
     g.finish()
     c = Canvas(g, 512)

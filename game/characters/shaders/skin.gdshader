@@ -11,21 +11,23 @@ uniform bool is_head = true;
 uniform float pore_scale = 11.0;
 uniform float scatter : hint_range(0.0, 1.0) = 0.28;
 
-instance uniform vec4 skin_tone : source_color = vec4(0.62, 0.42, 0.30, 1.0);
+instance uniform vec4 skin_tone : source_color, instance_index(0) = vec4(0.62, 0.42, 0.30, 1.0);
 // x age, y blush, z freckles, w sweat or rain
-instance uniform vec4 skin_state = vec4(0.1, 0.5, 0.0, 0.0);
+instance uniform vec4 skin_state : instance_index(1) = vec4(0.1, 0.5, 0.0, 0.0);
 // rgb colour, a strength
-instance uniform vec4 lip_color : source_color = vec4(0.55, 0.24, 0.22, 0.45);
+instance uniform vec4 lip_color : source_color, instance_index(2) = vec4(0.55, 0.24, 0.22, 0.45);
 // rgb hair colour, a density of the hair shadow on the scalp
-instance uniform vec4 hair_tint : source_color = vec4(0.03, 0.02, 0.015, 0.0);
-// x brows, y beard shadow
-instance uniform vec4 face_hair = vec4(0.9, 0.0, 0.0, 0.0);
-instance uniform vec4 underwear : source_color = vec4(0.12, 0.13, 0.16, 1.0);
+instance uniform vec4 hair_tint : source_color, instance_index(3) = vec4(0.03, 0.02, 0.015, 0.0);
+// x brows, y beard shadow, z tuck the neck base under a collar
+instance uniform vec4 face_hair : instance_index(4) = vec4(0.9, 0.0, 0.0, 0.0);
+instance uniform vec4 underwear : source_color, instance_index(5) = vec4(0.12, 0.13, 0.16, 1.0);
 
 varying float cloth;
 
 void vertex() {
 	cloth = is_head ? 0.0 : COLOR.r;
+	// Under a collar the base of the neck steps back so it cannot poke out.
+	VERTEX -= NORMAL * COLOR.g * 0.007 * face_hair.z;
 }
 
 void fragment() {
@@ -42,7 +44,7 @@ void fragment() {
 	if (is_head) {
 		vec4 mask = texture(masks, UV);
 		base = mix(base, base * vec3(0.55, 0.38, 0.30), tone.b * skin_state.z * 0.8);
-		vec3 lips = mix(base * vec3(0.92, 0.62, 0.60), lip_color.rgb, lip_color.a);
+		vec3 lips = mix(base * vec3(0.86, 0.62, 0.62), lip_color.rgb, lip_color.a);
 		base = mix(base, lips, mask.r * 0.9);
 		rough = mix(rough, 0.36, mask.r);
 		float stubble = mask.b * face_hair.y;
@@ -52,14 +54,14 @@ void fragment() {
 		base = mix(base, hair_tint.rgb, mask.a * hair_tint.a);
 		rough = mix(rough, 0.62, max(max(brow, stubble * 0.6), mask.a * hair_tint.a));
 		vec4 bumps = texture(relief, UV) * 2.0 - 1.0;
-		slope = bumps.rg + bumps.ba * skin_state.x * 1.5;
+		slope = bumps.rg * mix(0.55, 0.35, mask.r) + bumps.ba * skin_state.x * 1.4;
 	} else {
 		base = mix(base, base * vec3(1.05, 0.93, 0.90) + vec3(0.05, 0.035, 0.03), tone.b * 0.8);
 		rough = mix(rough, 0.30, tone.b);
 	}
 	vec2 fine = texture(pores, UV * pore_scale).rg * 2.0 - 1.0;
 	float near = clamp(1.6 + VERTEX.z * 0.4, 0.0, 1.0);
-	slope += fine * 0.42 * near;
+	slope += fine * 0.26 * near;
 	// Occluded skin glows red instead of going grey.
 	base *= mix(vec3(0.62, 0.36, 0.30), vec3(1.0), smoothstep(0.0, 0.85, occlusion));
 	if (cloth > 0.02) {

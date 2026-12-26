@@ -3,9 +3,9 @@ shader_type spatial;
 // centre of the eye, so the iris can look around without bones.
 render_mode diffuse_burley;
 
-instance uniform vec4 iris_color : source_color = vec4(0.20, 0.10, 0.045, 1.0);
+instance uniform vec4 iris_color : source_color, instance_index(6) = vec4(0.20, 0.10, 0.045, 1.0);
 // x yaw, y pitch (radians, small), z pupil size, w redness
-instance uniform vec4 gaze = vec4(0.0, 0.0, 0.4, 0.15);
+instance uniform vec4 gaze : instance_index(7) = vec4(0.0, 0.0, 0.4, 0.15);
 
 uniform float iris_size = 0.42;
 
@@ -49,14 +49,14 @@ void fragment() {
 		iris = mix(iris, iris_color.rgb * vec3(1.9, 1.5, 1.1) + 0.02, inner * 0.35);
 		float pupil = smoothstep(gaze.z + 0.05, gaze.z - 0.04, r);
 		iris = mix(iris, vec3(0.004), pupil);
-		vec3 white = vec3(0.70, 0.66, 0.62);
+		vec3 white = vec3(0.60, 0.55, 0.51);
 		float veins = smoothstep(0.62, 0.9, value_noise(off * 14.0 + 3.0)) * smoothstep(1.2, 2.0, r);
 		white = mix(white, vec3(0.62, 0.22, 0.18), veins * 0.35 * gaze.w + 0.10 * gaze.w * smoothstep(1.4, 2.1, r));
 		float edge = smoothstep(1.06, 0.94, r);
 		ALBEDO = mix(white, iris, edge);
 		// Lids shade the top of the ball and both corners.
-		float lid = smoothstep(0.62, 0.05, look.y) * smoothstep(1.02, 0.55, abs(look.x));
-		ALBEDO *= mix(0.30, 1.0, lid);
+		float lid = smoothstep(0.50, 0.02, look.y) * smoothstep(-0.75, -0.25, look.y) * smoothstep(0.95, 0.45, abs(look.x));
+		ALBEDO *= mix(vec3(0.34, 0.27, 0.25), vec3(1.0), lid);
 		ROUGHNESS = mix(0.22, 0.05, edge);
 		SPECULAR = 0.65;
 		CLEARCOAT = 0.8;

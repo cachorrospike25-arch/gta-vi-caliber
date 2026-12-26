@@ -6,6 +6,7 @@ BOTTOMS, then loose TOPS, then OUTER garments.
 """
 
 import functools
+import sys
 
 import numpy as np
 
@@ -17,6 +18,9 @@ import skeleton
 import unwrap
 from regions import regions, smoothstep
 from surface import Surface
+
+sys.path.insert(0, str(mhdata.CACHE.parent / "pylib"))
+from scipy import ndimage  # noqa: E402
 
 TUCKED = 0.004
 BOTTOMS = 0.009
@@ -159,6 +163,40 @@ class Garment:
             points = points + (average @ points - points) * 0.5
         self.shaped = points
         return points
+
+    def fall(self, where, centre, slope=0.15, amount=1.0, reach=0.02):
+        """Lets cloth drop straight from its widest place instead of hugging
+        the waist or the calf. where: vertex mask; centre(points) -> axis
+        positions; slope: how fast (metres per metre) it may narrow again."""
+        points = self.shaped
+        index = np.flatnonzero(where)
+        p = points[index]
+        flat = (p - centre(p)) * (1.0, 0.0, 1.0)
+        radius = np.linalg.norm(flat, axis=1)
+        angle = np.arctan2(flat[:, 0], flat[:, 2])
+        step, bins = 0.012, 40
+        low = p[:, 1].min()
+        row = ((p[:, 1] - low) / step).astype(int)
+        column = ((angle / (2 * np.pi) + 0.5) * bins).astype(int) % bins
+        table = np.zeros((row.max() + 1, bins))
+        np.maximum.at(table, (row, column), radius)
+        hole = table == 0
+        _, nearest = ndimage.distance_transform_edt(np.tile(hole, (1, 3)), return_indices=True)
+        table = np.tile(table, (1, 3))[nearest[0], nearest[1]][:, bins : 2 * bins]
+        falling = table.copy()
+        for k in range(len(table) - 2, -1, -1):
+            falling[k] = np.maximum(table[k], falling[k + 1] - slope * step)
+        falling = ndimage.gaussian_filter(falling, (2.0, 1.2), mode=("nearest", "wrap"))
+        at = np.stack([(p[:, 1] - low) / step - 0.5, (angle / (2 * np.pi) + 0.5) * bins - 0.5])
+        wanted = ndimage.map_coordinates(falling, at, order=1, mode="nearest")
+        fade = smoothstep(0.0, reach, p[:, 1].max() - p[:, 1])
+        grown = np.maximum(wanted - radius, 0) * amount * fade
+        points = points.copy()
+        points[index] += flat / np.maximum(radius, 1e-6)[:, None] * grown[:, None]
+        average = self.surface.laplacian()
+        for _ in range(6):
+            points = points + (average @ points - points) * 0.5
+        self.shaped = np.where(where[:, None], points, self.shaped)
 
     def bulge(self, amount):
         """Moves the shaped cloth along its normals (metres per vertex)."""
