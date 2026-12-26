@@ -1,5 +1,5 @@
 class_name ItemPickup
-extends UsableArea
+extends Interactable
 ## Something lying in the world that can be picked up. Costs nothing per
 ## frame: the glow pulses in its shader.
 
