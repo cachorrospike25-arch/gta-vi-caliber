@@ -35,6 +35,11 @@ static var tile_mask: ImageTexture
 static var night: float = 0.0
 
 static var _all: Array[ShaderMaterial] = []
+## Materials that hide instances by distance or move with the wind.
+static var _instanced: Array[ShaderMaterial] = []
+static var _bases: Dictionary = {}
+static var _ranged: Dictionary = {}
+static var _wind := Vector3.INF
 static var _named: Dictionary = {}
 static var _mask_image: Image
 static var _noise: Texture2D
@@ -75,7 +80,30 @@ static func ensure_built() -> void:
 		&"signs": signs,
 		&"lattice": lattice,
 	}
+	var leaves := _make("foliage", [], "")
+	var cards := _make("foliage_billboard", [], "")
+	for material: ShaderMaterial in [leaves, cards]:
+		material.set_shader_parameter(&"foliage_tex", load(TEXTURES + "foliage.png"))
+	_bases = {
+		&"props": surface_instanced,
+		&"signal": signal_lamps,
+		&"foliage": leaves,
+		&"billboard": cards,
+	}
 	_last = Vector2(-1.0, -1.0)
+
+
+## Variant of an instanced material that shows only between two distances.
+## bands: starts to appear, fully there, starts to fade, gone (m).
+static func ranged(base: StringName, bands: Vector4) -> ShaderMaterial:
+	var key := [base, bands]
+	if not _ranged.has(key):
+		var material: ShaderMaterial = (_bases[base] as ShaderMaterial).duplicate()
+		material.set_shader_parameter(&"lod_range", bands)
+		_ranged[key] = material
+		_instanced.append(material)
+		_all.append(material)
+	return _ranged[key]
 
 
 static func by_name(name: StringName) -> ShaderMaterial:
@@ -103,9 +131,19 @@ static func adopt(material: ShaderMaterial) -> void:
 
 ## Called every frame by the streamer.
 static func update(view_position: Vector3) -> void:
-	signal_lamps.set_shader_parameter(&"signal_time", fmod(Time.get_ticks_msec() / 1000.0, 32.0))
-	surface_instanced.set_shader_parameter(&"view_pos", view_position)
-	signal_lamps.set_shader_parameter(&"view_pos", view_position)
+	var seconds := fmod(Time.get_ticks_msec() / 1000.0, 32.0)
+	for material in _instanced:
+		material.set_shader_parameter(&"view_pos", view_position)
+	for key: Array in _ranged:
+		if key[0] == &"signal":
+			(_ranged[key] as ShaderMaterial).set_shader_parameter(&"signal_time", seconds)
+	var wind := Vector3(Weather.wind.x, 0.0, Weather.wind.z)
+	wind = wind.limit_length(16.0) / 16.0 + wind.normalized() * 0.05
+	if not wind.is_equal_approx(_wind):
+		_wind = wind
+		for key: Array in _ranged:
+			if key[0] == &"foliage":
+				(_ranged[key] as ShaderMaterial).set_shader_parameter(&"wind_dir", wind)
 	var now := Vector2(Clock.hour(), Weather.wetness)
 	if absf(now.x - _last.x) < 0.01 and absf(now.y - _last.y) < 0.01:
 		return

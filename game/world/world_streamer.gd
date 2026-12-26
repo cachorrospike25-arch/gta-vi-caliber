@@ -35,6 +35,7 @@ var _last_position: Vector3 = Vector3.INF
 var _heading: Vector3 = Vector3.ZERO
 var _since_plan: float = INF
 var _queue: Array = []
+var _lamps: LampPool = LampPool.new()
 var _spent_ms: float = 0.0
 var _worst_ms: float = 0.0
 
@@ -44,6 +45,8 @@ func _ready() -> void:
 	MapLayout.ensure_built()
 	RoadIndex.ensure_built()
 	WorldMaterials.ensure_built()
+	PropLibrary.ensure_built()
+	add_child(_lamps)
 	Game.world = self
 
 
@@ -56,6 +59,7 @@ func _process(delta: float) -> void:
 	var began := Time.get_ticks_usec()
 	_track(delta)
 	WorldMaterials.update(_view_position())
+	_lamps.update(delta, _view_position(), _heading)
 	_since_plan += delta
 	if _since_plan > 0.25 or _loading > 0:
 		_since_plan = 0.0
@@ -215,6 +219,8 @@ func _retire(state: TileState, centers: Array) -> void:
 			state.phases[level] = TileState.Phase.NONE
 			if level == BASE:
 				WorldMaterials.set_resident(state.tile, false)
+			else:
+				_lamps.drop(state.tile)
 			return
 	if state.is_idle():
 		_states.erase(state.tile)
@@ -262,6 +268,8 @@ func _attach(output: TileOutput) -> void:
 	for step in TileAttacher.steps(output, root):
 		_steps.append([state, output.level, step])
 	_steps.append([state, output.level, Callable()])
+	if output.level == NEAR:
+		_lamps.set_lamps(output.tile, output.lamps)
 
 
 func _run_steps(budget_ms: float) -> void:

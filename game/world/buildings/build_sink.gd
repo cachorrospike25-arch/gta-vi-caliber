@@ -25,6 +25,8 @@ var hulls: Array[PackedVector3Array] = []
 var faces: PackedVector3Array = PackedVector3Array()
 ## Instanced props: name -> packed instance data (20 floats each).
 var props: Dictionary = {}
+## Props that can be knocked over: [name, transform].
+var loose: Array = []
 ## Lamps that may get a real light near the camera: [position, colour, range].
 var lamps: Array = []
 ## Anything the main thread must turn into nodes: [kind, data...].
@@ -104,10 +106,28 @@ func ramp(xf: Transform3D, low: Vector3, high: Vector3) -> void:
 	)
 
 
-## Adds one instance of a prop from the library.
+## Marks a place where somebody can stand, sit or serve.
+func slot(poi_id: StringName, kind: StringName, xf: Transform3D) -> void:
+	if is_near:
+		extras.append([&"slot", poi_id, kind, xf])
+
+
+## Adds one instance of a prop from the library. Call it for every level: the
+## kind decides which level draws it and which one makes it solid.
 func prop(
 	name: StringName, xf: Transform3D, tint: Color = Color.WHITE, custom: Color = Color.BLACK
 ) -> void:
+	var kind := PropLibrary.kind(name)
+	if kind == null or is_far:
+		return
+	if is_near and kind.solid != Vector3.ZERO:
+		if kind.mass > 0.0:
+			loose.append([name, xf])
+			return
+		var scale := xf.basis.get_scale().x
+		block(xf.orthonormalized(), kind.solid * scale)
+	if is_near == kind.is_landmark:
+		return
 	if not props.has(name):
 		props[name] = PackedFloat32Array()
 	var b := xf.basis

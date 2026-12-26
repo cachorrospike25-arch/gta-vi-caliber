@@ -30,11 +30,9 @@ static func plant(
 	var size := random.randf_range(0.82, 1.22)
 	var turned := at.rotated_local(Vector3.UP, random.randf() * TAU)
 	turned.basis = turned.basis.scaled(Vector3.ONE * size)
-	if sink.is_base and not sink.is_far:
-		var tone := random.randf_range(0.86, 1.1)
-		sink.prop(name, turned, Color(tone, random.randf_range(0.92, 1.06) * tone, tone * 0.95))
-	elif sink.is_near and name.begins_with("tree") or name.begins_with("palm"):
-		sink.block(Transform3D(Basis.IDENTITY, at.origin), Vector3(0.34, 3.0, 0.34))
+	var tone := random.randf_range(0.86, 1.08)
+	var green := random.randf_range(0.92, 1.05) * tone
+	sink.prop(name, turned, Color(tone, minf(green, 1.0), tone * 0.95))
 
 
 ## Yard behind a joined house: dividing walls, a tree or a shed.

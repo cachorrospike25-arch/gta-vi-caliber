@@ -16,6 +16,9 @@ var faces: PackedVector3Array = PackedVector3Array()
 ## Height map samples (already divided by the grid step) or empty.
 var field: PackedFloat32Array = PackedFloat32Array()
 var props: Dictionary = {}
+## Lowest and highest instance per prop name.
+var spans: Dictionary = {}
+var loose: Array = []
 var lamps: Array = []
 var extras: Array = []
 ## Worker time spent, for the statistics.
@@ -38,6 +41,15 @@ func take(sink: BuildSink) -> void:
 	hulls = sink.hulls
 	faces = sink.faces
 	props = sink.props
+	loose = sink.loose
+	for name: StringName in props:
+		var data: PackedFloat32Array = props[name]
+		var low := INF
+		var high := -INF
+		for i in range(7, data.size(), 20):
+			low = minf(low, data[i])
+			high = maxf(high, data[i])
+		spans[name] = Vector2(low, high)
 	lamps = sink.lamps
 	extras = sink.extras
 
