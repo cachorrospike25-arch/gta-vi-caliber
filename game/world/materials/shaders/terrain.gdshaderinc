@@ -29,15 +29,22 @@ void vertex() {
 #endif
 }
 
-void blend(inout vec3 albedo, inout vec3 nrm, inout float total, float amount, float layer, vec2 at) {
+// far: 0 close by .. 1 distant; distant ground uses a much larger repeat.
+void blend(inout vec3 albedo, inout vec3 nrm, inout float total, float amount, float layer, vec2 at, float far) {
 	if (amount < 0.02) {
 		return;
 	}
 	float metres = GROUND_METRES[int(layer)];
 	vec3 a = texture(ground_albedo, vec3(at / metres, layer)).rgb;
+	if (far > 0.01) {
+		vec2 turned = vec2(at.x * 0.8 - at.y * 0.6, at.x * 0.6 + at.y * 0.8);
+		vec3 b = texture(ground_albedo, vec3(turned / (metres * 7.3), layer)).rgb;
+		a = mix(a, b, far * 0.75);
+	}
 	albedo += a * amount;
 #ifndef FAR
-	nrm += texture(ground_nrm, vec3(at / metres, layer)).xyz * amount;
+	vec3 n = texture(ground_nrm, vec3(at / metres, layer)).xyz;
+	nrm += mix(n, vec3(0.5, 0.5, 0.9), far * 0.8) * amount;
 #else
 	nrm += vec3(0.5, 0.5, 0.92) * amount;
 #endif
@@ -57,6 +64,7 @@ void fragment() {
 	float leaf = smoothstep(0.3, 0.7, weight.g + wobble * 0.7);
 	float dry = smoothstep(0.25, 0.75, weight.r + (n1.r - 0.5) * 0.9 + wobble * 0.35);
 	float stony = smoothstep(0.35, 0.7, gravel + wobble * 0.5);
+	float far = smoothstep(14.0, 90.0, -VERTEX.z);
 	float rest = 1.0;
 	float w_rock = rock * rest * (1.0 - sand * 0.6);
 	rest -= w_rock;
@@ -71,17 +79,17 @@ void fragment() {
 	vec3 albedo = vec3(0.0);
 	vec3 nrm = vec3(0.0);
 	float total = 0.0;
-	blend(albedo, nrm, total, rest * (1.0 - dry), 8.0, world_pos.xz);
-	blend(albedo, nrm, total, rest * dry, 9.0, world_pos.xz);
-	blend(albedo, nrm, total, w_leaf, 12.0, world_pos.xz);
-	blend(albedo, nrm, total, w_soil, 13.0, world_pos.xz);
-	blend(albedo, nrm, total, w_sand, 11.0, world_pos.xz);
-	blend(albedo, nrm, total, w_stony, 7.0, world_pos.xz);
+	blend(albedo, nrm, total, rest * (1.0 - dry), 8.0, world_pos.xz, far);
+	blend(albedo, nrm, total, rest * dry, 9.0, world_pos.xz, far);
+	blend(albedo, nrm, total, w_leaf, 12.0, world_pos.xz, far);
+	blend(albedo, nrm, total, w_soil, 13.0, world_pos.xz, far);
+	blend(albedo, nrm, total, w_sand, 11.0, world_pos.xz, far);
+	blend(albedo, nrm, total, w_stony, 7.0, world_pos.xz, far);
 	if (w_rock > 0.02) {
 		vec3 side = abs(world_normal);
 		vec2 at = side.x > side.z ? world_pos.zy : world_pos.xy;
 		at = mix(at, world_pos.xz, step(0.75, side.y));
-		blend(albedo, nrm, total, w_rock, 10.0, at * vec2(1.0, -1.0));
+		blend(albedo, nrm, total, w_rock, 10.0, at * vec2(1.0, -1.0), far);
 	}
 	albedo /= max(total, 0.001);
 	nrm /= max(total, 0.001);
