@@ -42,8 +42,9 @@ func show_item(item: ItemDef) -> void:
 		return
 	_grip = item.data.get("grip", &"one_hand")
 	_held = HeldItem.new(item)
-	if ResourceLoader.exists(HAND_MODEL):
-		_held.add_child((load(HAND_MODEL) as PackedScene).instantiate())
+	var hand := ItemModels.open(HAND_MODEL)
+	if hand != null:
+		_held.add_child(hand)
 	add_child(_held)
 	for mesh: MeshInstance3D in _held.find_children("*", "MeshInstance3D", true, false):
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
