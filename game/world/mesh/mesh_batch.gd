@@ -111,6 +111,18 @@ func rect(a: Vector3, b: Vector3, c: Vector3, d: Vector3, u: float = 0.0, v: flo
 	)
 
 
+## Changes the ambient occlusion of the last quad: bottom (a, b), top (c, d).
+func shade_last(bottom: float, top: float) -> void:
+	var at := colors.size() - 4
+	var tone := colors[at]
+	tone.a = bottom
+	colors[at] = tone
+	colors[at + 1] = tone
+	tone.a = top
+	colors[at + 2] = tone
+	colors[at + 3] = tone
+
+
 ## Quad with one normal per corner (smooth shading on round shapes).
 func quad_smooth(corners: Array[Vector3], corner_normals: Array[Vector3], uv: Rect2) -> void:
 	for i in 4:

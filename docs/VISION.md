@@ -1,55 +1,34 @@
-# Vision
+# Visão
 
-## What we are building
+**Maré de Ferro** é um jogo original de mundo aberto em Ilhavera, um
+estado-ilha de estaleiros, praias e montanhas. O jogador é Ravi Monteiro,
+mergulhador de resgate, em busca da irmã que sumiu com um cargueiro. A
+premissa, o elenco e a direção visual estão em [GDD.md](GDD.md).
 
-An original, fully open-source open-world game whose quality bar is the
-fidelity of modern AAA open-world trailers: a dense, living coastal city you
-can drive, walk, and cause trouble in — seamless streaming, convincing crowds,
-water you want to look at, weather that changes how the city feels.
+## O que perseguimos
 
-We will not get there by wishing. We get there by shipping a playable build
-every single week and never letting the repo regress below "clone it, press
-F5, it runs."
-
-## The quality bar, made concrete
-
-"Trailer-level" is not a vibe, it is a checklist. Each item graduates from the
-roadmap into the build:
-
-| Pillar | Bar |
+| Pilar | O que significa aqui |
 | --- | --- |
-| **World** | A coastal city district ≥ 4 km² streamed with no loading screens, stable 60 FPS on a mid-range GPU |
-| **Traversal** | On-foot, vehicles (car + bike + boat), seamless enter/exit, camera that never fights you |
-| **Life** | Crowds and traffic that react: flee, honk, gawk, call for help |
-| **Atmosphere** | Time-of-day, weather fronts, ocean with real shoreline interaction, night lighting worth screenshotting |
-| **Play** | Mission framework, wanted/heat system, radio, persistence |
-| **Polish** | A 90-second in-engine trailer captured from a release build is the final acceptance test |
+| **Mundo** | uma ilha contínua, sem telas de carregamento, em que cada região tem função, gente e segredos |
+| **Liberdade** | a pé, nadando, dirigindo ou pilotando um barco, quase tudo que se vê se alcança |
+| **Vida** | trânsito e pessoas com rotina própria, que reagem ao jogador e entre si |
+| **Atmosfera** | luz, clima, água e som mudam o clima da mesma rua ao longo do dia |
+| **Consequência** | escolhas da campanha mudam relações, acontecimentos e o final |
 
-## Why Godot, and why we fork nothing
+## Regras que não mudam
 
-We build **on top of** Godot 4.x, upstream-first:
+- **Tudo original.** Nenhum nome, marca, personagem, mapa ou história de outro
+  jogo, nenhuma marca real de veículo. A origem de cada arquivo está em
+  [ASSETS.md](ASSETS.md).
+- **Funciona ou não conta.** Um sistema está pronto quando roda dentro do jogo
+  e um teste prova. O que falta fica escrito em [ROADMAP.md](ROADMAP.md).
+- **O jogo sempre abre.** Cada integração passa por `tools/check.sh`.
+- **Violência sem crueldade.** Equipamentos fictícios, nenhum sangue ou gore.
+- **O motor é o Godot oficial**, sem modificações (ver
+  [ARCHITECTURE.md](ARCHITECTURE.md)).
 
-1. **Game layer (`game/`)** — typed GDScript, scenes, assets. Anyone can
-   contribute here with zero C++ knowledge.
-2. **Engine layer (`engine/`)** — GDExtension C++ modules for the systems
-   where stock Godot runs out of headroom: world streaming, crowd/traffic
-   simulation, impostor generation, GPU-driven foliage, ocean.
+## Limites assumidos
 
-GDExtension means we extend the engine **without forking it**. Engine updates
-stay one `brew upgrade` away, contributors don't need a custom editor build,
-and anything generically useful gets offered upstream to Godot itself. If we
-ever hit a wall that genuinely requires patching the engine core, the patch
-lives in `engine/patches/` with an upstream PR opened the same week — a
-permanent private fork is a failure state, not a goal.
-
-## How we work
-
-- **Playable trunk.** `main` always runs. CI enforces it headlessly.
-- **Vertical slices over horizontal layers.** One drivable block of city with
-  working streetlights beats ten systems at 40%.
-- **GDScript first, C++ when profiled.** Native code must justify itself with
-  a captured profile (see [ARCHITECTURE.md](ARCHITECTURE.md)).
-- **Original assets only.** Provenance for every file ([ASSETS.md](ASSETS.md)).
-  We are studying the look of AAA trailers, not copying their content.
-- **Humans and AI agents contribute under the same contract**
-  ([../AGENTS.md](../AGENTS.md)). The roadmap is the shared steering wheel.
+O detalhe visual de um jogo com centenas de artistas e anos de captura de
+movimento está fora do alcance deste projeto. A aposta é outra: direção de arte
+coerente, luz e clima bem feitos, e sistemas que conversam entre si.

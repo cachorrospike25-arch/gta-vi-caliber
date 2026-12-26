@@ -1,6 +1,7 @@
 class_name ItemDb
 extends RefCounted
-## STUB (owner: Gameplay). All items.
+## Every item of the game, built once from ItemTable (general items) and
+## EquipmentTable (things that go in the hand to fight or work).
 
 static var _items: Dictionary = {}
 
@@ -21,14 +22,18 @@ static func of_category(category: StringName) -> Array[ItemDef]:
 	return all().filter(func(item: ItemDef) -> bool: return item.category == category)
 
 
+## Lets another module add its own item (mission objects). Call it again
+## after every start: registered items are not part of the save file.
+static func register(item: ItemDef) -> void:
+	_ensure()
+	_items[item.id] = item
+
+
 static func _ensure() -> void:
 	if not _items.is_empty():
 		return
-	var water := ItemDef.new()
-	water.id = &"water"
-	water.name = "Água de coco"
-	water.category = &"consumable"
-	water.price = 6
-	water.max_stack = 10
-	water.data = {"heal": 15.0}
-	_items[water.id] = water
+	for category: StringName in ItemTable.ROWS:
+		for row: Dictionary in ItemTable.ROWS[category]:
+			_items[row["id"]] = ItemDef.from_row(row, category)
+	for row in EquipmentTable.ROWS:
+		_items[row["id"]] = ItemDef.from_row(row, &"equipment")

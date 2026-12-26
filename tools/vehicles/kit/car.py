@@ -56,6 +56,9 @@ class Car:
         return self.ch.u_at(y=y)
 
     def w(self, s):
+        """Spine coordinate of a station, or of ("z", height) on the rear."""
+        if isinstance(s, tuple):
+            return self.ch.w_at_z(s[1], s[0] == "front")
         return self.ch.w_at(self.y(s))
 
     def add(self, geo, part="body", mirror=True):
@@ -145,7 +148,8 @@ class Car:
         x = float(b.side(np.array(y0 - 0.04), np.array(hinge_z)))
         self.hinges[part] = (x - 0.05, y0 - 0.03, hinge_z)
 
-    def screen(self, s0, s1, margin=0.055, frit=(0.03, 0.05), front=True, part="body", look="window"):
+    def screen(self, s0, s1, margin=0.055, frit=(0.03, 0.05), front=True, part="body", look="window", limit=None,
+               radius=0.05):
         """Windscreen or rear window between two stations of the roof line."""
         b = self.b
         w0, w1 = sorted((self.w(s0), self.w(s1)))
@@ -156,16 +160,18 @@ class Car:
         for _ in range(4):
             y_edge = base[:, 0] - curve * edge**2
             edge = b.cabin_half(y_edge, base[:, 1] - b.p["roof_crown"] * (edge / 0.6) ** 2) - margin
+            if limit:
+                edge = np.minimum(edge, limit)
         right = np.stack([edge, rows], axis=1)
         poly = np.concatenate([[(-0.3, w0)], right, [(-0.3, w1)]])
-        self.cut("spine", rounded(poly, 0.045, 0.05), part, "gloss_black")
+        self.cut("spine", rounded(poly, radius * 0.9, 0.05), part, "gloss_black")
         inner = right.copy()
         inner[:, 0] -= frit[0]
         low, high = (frit[0], frit[1]) if front else (frit[1], frit[0])
         keep = (rows > w0 + low) & (rows < w1 - high)
         inner = inner[keep]
         poly = np.concatenate([[(-0.3, inner[0, 1])], inner, [(-0.3, inner[-1, 1])]])
-        self.cut("spine", rounded(poly, 0.05, 0.05), part, look)
+        self.cut("spine", rounded(poly, radius, 0.05), part, look)
         return w0, w1
 
     def panel_on_top(self, part, rows, radius=0.03, look=None):
@@ -174,7 +180,7 @@ class Car:
         poly = [(-0.3, rows[0][1])] + [tuple(r) for r in rows] + [(-0.3, rows[-1][1])]
         self.cut("spine", rounded(poly, radius, 0.05), part, look)
 
-    def bumper(self, part, front, split, bottom=-0.1, radius=0.0):
+    def bumper(self, part, front, split, bottom=-0.1, radius=0.0, look=None):
         """split: (u, z) points of the upper edge from the centre outward; the
         last one should reach the wheel arch."""
         if front:
@@ -184,7 +190,7 @@ class Car:
             split = [(end - u, z) for u, z in split]
             pts = [(end + 0.3, bottom), (split[-1][0], bottom)]
             pts += list(split[::-1]) + [(end + 0.3, split[0][1])]
-        self.cut("belt", rounded(pts, radius, 0.05), part)
+        self.cut("belt", rounded(pts, radius, 0.05), part, look)
 
     def region(self, name, chart, poly, look, part=None, radius=0.015):
         """An area whose content is built by a lamp/grille function later."""
