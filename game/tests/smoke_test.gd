@@ -9,8 +9,8 @@ extends SceneTree
 ## next, then freed before the next scene loads.
 
 const SCENES: PackedStringArray = [
-	"res://scenes/world/sandbox.tscn",
-	"res://scenes/world/playground.tscn",
+	"res://dev/scenes/sandbox.tscn",
+	"res://dev/scenes/playground.tscn",
 ]
 
 var _index: int = -1

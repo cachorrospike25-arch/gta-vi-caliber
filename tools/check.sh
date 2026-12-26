@@ -31,7 +31,7 @@ require() {
 
 step() { printf '\n==> %s\n' "$1"; }
 
-GD_DIRS=(game/scripts game/tests)
+GD_DIRS=(game/audio game/characters game/dev game/economy game/environment game/interface game/inventory game/missions game/npcs game/police game/systems game/tests game/vehicles game/weapons game/world)
 
 # --- 1. format ---------------------------------------------------------------
 require gdformat
@@ -59,5 +59,9 @@ step "smoke test"
 # --- 5. unit tests ------------------------------------------------------------
 step "unit tests"
 "$GODOT_BIN" --headless --path game --script res://tests/run_tests.gd
+
+# --- 6. session test (real boot: new game, save, continue) --------------------
+step "session test"
+"$GODOT_BIN" --headless --path game --script res://tests/session_test.gd
 
 printf '\nAll checks passed ✔\n'

@@ -20,9 +20,9 @@ jobs:
       - name: Install gdtoolkit
         run: pip install "gdtoolkit==4.*"
       - name: gdformat --check
-        run: gdformat --check game/scripts game/tests
+        run: gdformat --check game/audio game/characters game/dev game/economy game/environment game/interface game/inventory game/missions game/npcs game/police game/systems game/tests game/vehicles game/weapons game/world
       - name: gdlint
-        run: gdlint game/scripts game/tests
+        run: gdlint game/audio game/characters game/dev game/economy game/environment game/interface game/inventory game/missions game/npcs game/police game/systems game/tests game/vehicles game/weapons game/world
 
   game:
     name: Import, smoke & unit tests (headless Godot)
@@ -52,3 +52,5 @@ jobs:
         run: ~/godot-bin/godot --headless --path game --script res://tests/smoke_test.gd
       - name: Unit tests
         run: ~/godot-bin/godot --headless --path game --script res://tests/run_tests.gd
+      - name: Session test
+        run: ~/godot-bin/godot --headless --path game --script res://tests/session_test.gd

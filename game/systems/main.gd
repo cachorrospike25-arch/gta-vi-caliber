@@ -1,0 +1,98 @@
+class_name Main
+extends Node
+## Boot and session flow: menu -> loading -> playing -> menu.
+## Creates every module's root node in a fixed order; modules find each other
+## through Game and Events, never through node paths.
+##
+## Test hook: `godot --path game -- --autostart` skips the menu.
+
+const START_POI: StringName = &"home_workshop"
+const PLAYER_SCENE: PackedScene = preload("res://characters/player/player.tscn")
+
+var _session: Node3D = null
+
+@onready var _interface: InterfaceRoot = $Interface
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_interface.new_game_requested.connect(start_session.bind(true))
+	_interface.continue_requested.connect(start_session.bind(false))
+	_interface.quit_to_menu_requested.connect(end_session)
+	Sound.set_music(&"menu")
+	if "--autostart" in OS.get_cmdline_user_args():
+		start_session.call_deferred(true)
+
+
+func start_session(is_new_game: bool) -> void:
+	if Game.state != Game.State.MENU:
+		return
+	Game.state = Game.State.LOADING
+	_interface.show_loading(0.0)
+	await get_tree().process_frame
+	MapLayout.ensure_built()
+	PoiCatalog.all()
+	SaveSystem.reset_all()
+	_session = Node3D.new()
+	_session.name = "Session"
+	_session.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(_session)
+	var world := WorldStreamer.new()
+	_session.add_child(world)
+	_session.add_child(EnvironmentRig.new())
+	_interface.show_loading(0.2)
+	await get_tree().process_frame
+
+	var player: Player = PLAYER_SCENE.instantiate()
+	player.set_control_enabled(false)
+	_session.add_child(player)
+	var start := PoiCatalog.get_poi(START_POI)
+	player.teleport(start["pos"] + start["facing"] * 2.5, _yaw_of(start["facing"]))
+	var loaded := not is_new_game and SaveSystem.load_slot()
+	world.focus = player
+	_interface.show_loading(0.4)
+	await world.prepare_area(player.global_position)
+	_interface.show_loading(0.8)
+
+	_session.add_child(PopulationManager.new())
+	_session.add_child(TrafficManager.new())
+	_session.add_child(PoliceDirector.new())
+	_session.add_child(AudioRig.new())
+	_session.add_child(RegionTracker.new())
+	await get_tree().process_frame
+
+	player.snap_to_ground()
+	player.set_control_enabled(true)
+	Clock.running = true
+	SaveSystem.autosave_enabled = true
+	Game.state = Game.State.PLAYING
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_interface.show_game()
+	Sound.set_music(&"explore")
+	Events.game_started.emit(not loaded)
+	Missions.begin_session(not loaded)
+
+
+func end_session() -> void:
+	if _session == null:
+		return
+	SaveSystem.save()
+	SaveSystem.autosave_enabled = false
+	Clock.running = false
+	get_tree().paused = false
+	Game.state = Game.State.MENU
+	Game.clear_references()
+	_session.queue_free()
+	_session = null
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_interface.show_main_menu()
+	Sound.set_music(&"menu")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _session != null:
+		SaveSystem.save()
+
+
+func _yaw_of(facing: Vector3) -> float:
+	return atan2(-facing.x, -facing.z)

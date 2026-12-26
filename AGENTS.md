@@ -33,7 +33,8 @@ explicitly in the PR body — do not claim checks passed.
    `game/tests/unit/test_*.gd` for it.
 4. Do not edit `game/addons/**` (vendored), generated `.uid` / `.import`
    files by hand, or `game/bin/**` (build artifacts).
-5. No new autoloads, no new third-party addons, no engine-core patches
+5. Read `docs/CONTRACTS.md` first: module ownership and shared interfaces.
+   No new autoloads, no new third-party addons, no engine-core patches
    without an issue approved by a maintainer first.
 6. C++ in `engine/` only with profile evidence per `docs/ARCHITECTURE.md`.
 7. One concern per PR. Reference the roadmap line or issue it closes.
@@ -45,8 +46,7 @@ explicitly in the PR body — do not claim checks passed.
 - Signals up, calls down. World scenes are self-contained (streaming-ready):
   no cross-scene node paths; use groups (`player`, `world`) and signals.
 - Player spawns are `Marker3D` nodes in the `spawn_points` group.
-- Input actions defined in `project.godot`: `move_left/right/forward/back`,
-  `jump`, `sprint` (+ built-in `ui_cancel` for mouse release).
+- Input actions are defined in `project.godot` (see `[input]`).
 
 ## Commit/PR format
 
