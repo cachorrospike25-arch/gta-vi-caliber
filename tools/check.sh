@@ -1,75 +1,69 @@
 #!/usr/bin/env bash
-# Local CI gate — runs exactly what .github/workflows/ci.yml runs.
-# Usage:
-#   tools/check.sh          # check everything
-#   tools/check.sh --fix    # auto-format first, then check everything
-set -euo pipefail
+# The local gate: the same checks as CI. Exit 0 only when all pass.
+# Usage: tools/check.sh [--fix]     (--fix formats the code first)
+# Prints one line per check and the useful lines of a failure; the complete
+# logs stay in build/check/. Set GODOT_BIN if `godot` is not in the PATH.
+set -uo pipefail
 cd "$(dirname "$0")/.."
 
-FIX=0
-if [[ "${1:-}" == "--fix" ]]; then
-    FIX=1
-fi
+GODOT_BIN="${GODOT_BIN:-godot}"
+LOGS="$PWD/build/check"
+GD_DIRS=(game/audio game/characters game/dev game/economy game/environment game/interface game/inventory game/missions game/npcs game/police game/systems game/tests game/vehicles game/weapons game/world)
+CHECKS=()
+rm -rf "$LOGS" && mkdir -p "$LOGS"
 
-# --- locate godot ------------------------------------------------------------
-GODOT_BIN="${GODOT:-godot}"
-if ! command -v "$GODOT_BIN" >/dev/null 2>&1; then
-    if [[ -x "/Applications/Godot.app/Contents/MacOS/Godot" ]]; then
-        GODOT_BIN="/Applications/Godot.app/Contents/MacOS/Godot"
-    else
-        echo "error: Godot not found. Install Godot 4.6+ (docs/BUILDING.md) or set GODOT=/path/to/godot" >&2
+for tool in gdformat gdlint "$GODOT_BIN"; do
+    command -v "$tool" >/dev/null 2>&1 || {
+        echo "error: '$tool' not found (gdformat and gdlint: pipx install 'gdtoolkit==4.*')" >&2
         exit 1
-    fi
-fi
+    }
+done
+[[ "${1:-}" == "--fix" ]] && gdformat "${GD_DIRS[@]}" | tail -1
 
-require() {
-    if ! command -v "$1" >/dev/null 2>&1; then
-        echo "error: '$1' not found. Install gdtoolkit:  pipx install \"gdtoolkit==4.*\"" >&2
-        exit 1
-    fi
+# run <name> <command...>: keeps the output and the exit code of one check.
+run() {
+    local name="$1" start=$SECONDS code
+    shift
+    # Each check gets its own user folder, so parallel runs never share saves.
+    XDG_DATA_HOME="$LOGS/user/$name" timeout 400 "$@" >"$LOGS/$name.log" 2>&1
+    code=$?
+    echo "$code $((SECONDS - start))" >"$LOGS/$name.result"
+}
+# Linux runs the checks at the same time; elsewhere user:// is shared.
+start() {
+    CHECKS+=("$1")
+    if [[ "$(uname)" == Linux ]]; then run "$@" & else run "$@"; fi
+}
+script() { # name, test file, extra options
+    local name="$1" file="$2"
+    shift 2
+    start "$name" "$GODOT_BIN" --headless "$@" --audio-driver Dummy --path game --script "res://tests/$file"
 }
 
-step() { printf '\n==> %s\n' "$1"; }
+start format gdformat --check "${GD_DIRS[@]}"
+start lint gdlint "${GD_DIRS[@]}"
+# Everything below needs the imported project.
+run import "$GODOT_BIN" --headless --path game --import
+CHECKS+=(import)
+script compile compile_test.gd
+script smoke smoke_test.gd
+script unit run_tests.gd
+script session session_test.gd
+script playtest gameplay_playtest.gd --fixed-fps 60
+wait
 
-GD_DIRS=(game/audio game/characters game/dev game/economy game/environment game/interface game/inventory game/missions game/npcs game/police game/systems game/tests game/vehicles game/weapons game/world)
-
-# --- 1. format ---------------------------------------------------------------
-require gdformat
-if [[ "$FIX" == 1 ]]; then
-    step "gdformat (fixing)"
-    gdformat "${GD_DIRS[@]}"
-else
-    step "gdformat --check"
-    gdformat --check "${GD_DIRS[@]}"
-fi
-
-# --- 2. lint -----------------------------------------------------------------
-require gdlint
-step "gdlint"
-gdlint "${GD_DIRS[@]}"
-
-# --- 3. headless import (validates project.godot, scenes, resources) ---------
-step "headless import"
-"$GODOT_BIN" --headless --path game --import
-
-# --- 3b. compile every script, scene and shader ------------------------------
-step "compile test"
-"$GODOT_BIN" --headless --path game --script res://tests/compile_test.gd
-
-# --- 4. smoke test (main scene boots, player rig present) --------------------
-step "smoke test"
-"$GODOT_BIN" --headless --path game --script res://tests/smoke_test.gd
-
-# --- 5. unit tests ------------------------------------------------------------
-step "unit tests"
-"$GODOT_BIN" --headless --path game --script res://tests/run_tests.gd
-
-# --- 6. session test (real boot: new game, save, continue) --------------------
-step "session test"
-"$GODOT_BIN" --headless --path game --script res://tests/session_test.gd
-
-# --- 7. gameplay playtest (simulated input, fixed time step) ------------------
-step "gameplay playtest"
-"$GODOT_BIN" --headless --fixed-fps 60 --audio-driver Dummy --path game --script res://tests/gameplay_playtest.gd
-
-printf '\nAll checks passed ✔\n'
+failed=0
+for name in "${CHECKS[@]}"; do
+    read -r code seconds <"$LOGS/$name.result"
+    if [[ "$code" == 0 ]]; then
+        note="$(grep -hE '^(compile|smoke|session) test: OK|^unit tests:|playtest:.* passed' "$LOGS/$name.log" | tail -1)"
+        printf 'ok    %-9s %3ss  %s\n' "$name" "$seconds" "$note"
+    else
+        failed=1
+        printf 'FAIL  %-9s %3ss  exit %s\n' "$name" "$seconds" "$code"
+        grep -hE 'ERROR|FAIL|Error:|would reformat|would be reformatted|test:' "$LOGS/$name.log" |
+            sort | uniq -c | sort -rn | cut -c1-240 | head -12
+    fi
+done
+[[ "$failed" == 0 ]] && echo "All checks passed ✔"
+exit "$failed"
