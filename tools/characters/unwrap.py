@@ -15,6 +15,9 @@ def conformal(points, triangles):
     """Least squares conformal map in metres (area of the sheet = 3D area)."""
     count = len(points)
     a, b, c = (points[triangles[:, i]] for i in range(3))
+    area = np.linalg.norm(np.cross(b - a, c - a), axis=1)
+    fine = (area > 1e-9) & (np.linalg.norm(b - a, axis=1) > 1e-6)
+    triangles, a, b, c = triangles[fine], a[fine], b[fine], c[fine]
     x_axis = b - a
     base = np.linalg.norm(x_axis, axis=1)
     x_axis = x_axis / base[:, None]
@@ -49,7 +52,9 @@ def conformal(points, triangles):
     free = np.setdiff1d(np.arange(count * 2), pins)
     right = -system[:, pins] @ values
     matrix = system[:, free]
-    solution = solvers.spsolve((matrix.T @ matrix).tocsc(), matrix.T @ right)
+    # A trace of damping keeps vertices without any proper triangle finite.
+    normal_matrix = (matrix.T @ matrix + sparse.identity(len(free)) * 1e-7).tocsc()
+    solution = solvers.spsolve(normal_matrix, matrix.T @ right)
     flat = np.zeros(count * 2)
     flat[free] = solution
     flat[pins] = values

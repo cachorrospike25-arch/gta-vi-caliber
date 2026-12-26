@@ -59,6 +59,9 @@ ENTRIES = [
     ("mesh", "0A0A0B", 0.35, 0.2, 0),
     ("slats", "0A0A0B", 0.4, 0.2, 0),
     ("lining_dark", "2A2B2D", 0.92, 0.0, 0),
+    # Drawn by the trim shader: number plate text and live instruments.
+    ("plate", "D8DBDD", 0.35, 0.0, 0),
+    ("gauge", "050506", 0.25, 0.0, 10),
     # One-colour lamps of the distant models.
     ("far_front", "A9AEB4", 0.15, 0.2, 1),
     ("far_rear", "6E0B0B", 0.15, 0.0, 4),
@@ -97,10 +100,11 @@ def write_include(path):
     ]
     for i, entry in enumerate(ENTRIES):
         r, g, b = (linear(c) for c in rgb(i))
-        lines.append("\tvec4(%.4f, %.4f, %.4f, %d.0), // %d %s" % (r, g, b, entry[4], i, entry[0]))
+        comma = "," if i < count - 1 else ""
+        lines.append("\tvec4(%.4f, %.4f, %.4f, %d.0)%s // %d %s" % (r, g, b, entry[4], comma, i, entry[0]))
     lines += ["};", "// x: roughness, y: metallic", "const vec2 PALETTE_SURFACE[%d] = {" % count]
-    for entry in ENTRIES:
-        lines.append("\tvec2(%.3f, %.3f)," % (entry[2], entry[3]))
+    for i, entry in enumerate(ENTRIES):
+        lines.append("\tvec2(%.3f, %.3f)%s" % (entry[2], entry[3], "," if i < count - 1 else ""))
     lines.append("};")
     for i, entry in enumerate(ENTRIES):
         lines.append("const int PAL_%s = %d;" % (entry[0].upper(), i))

@@ -92,10 +92,11 @@ no grupo `damageable` e tem `apply_damage(amount, info)`. A física é a Jolt.
 | `tests/compile_test.gd` | todo script, cena e shader compila, mesmo o que ninguém usa ainda |
 | `tests/smoke_test.gd` | as cenas principais abrem |
 | `tests/session_test.gd` | novo jogo, ficar de pé, salvar, sair, continuar |
+| `tests/gameplay_playtest.gd` | joga com entrada simulada: andar, nadar, dirigir, itens, combate, cair e voltar |
 | `tools/export.sh` | o jogo exportado também chega a uma sessão |
 | `dev/probe.tscn` | custo por quadro viajando rápido por seis regiões |
 
-`tools/check.sh` roda formato, lint, importação e os quatro primeiros. Um erro
+`tools/check.sh` roda formato, lint, importação e os cinco primeiros. Um erro
 de script no log reprova o teste mesmo que o resultado final esteja certo.
 
 ## Orçamento de desempenho (1080p, placa intermediária)
