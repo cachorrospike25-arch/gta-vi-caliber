@@ -124,7 +124,9 @@ func _sprint_cost() -> float:
 
 
 func _update_crouch() -> void:
-	if player.input.crouch_pressed:
+	if player.input.holds_crouch and not _forced_low:
+		set_crouching(player.input.crouch_held)
+	elif player.input.crouch_pressed:
 		set_crouching(not crouching)
 	elif crouching and player.input.sprint and player.input.move.length() > 0.5:
 		set_crouching(false)

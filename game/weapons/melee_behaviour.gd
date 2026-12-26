@@ -86,6 +86,11 @@ func strike(kind: StringName) -> void:
 	Sound.play_at(data["sound"], player.global_position, -3.0)
 
 
+## Progress 0..1 of the current strike, -1 between strikes.
+func swing() -> float:
+	return -1.0 if _strike == &"" else clampf(_time / _length, 0.0, 1.0)
+
+
 func advance(delta: float) -> void:
 	if _strike == &"":
 		return

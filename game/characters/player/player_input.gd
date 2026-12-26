@@ -30,6 +30,17 @@ var camera_mode_pressed: bool = false
 var slot: int = -1
 ## +1 next item, -1 previous, 0 none.
 var cycle: int = 0
+## Crouch lasts while the key is down instead of switching on and off.
+var holds_crouch: bool = false
+
+var _aim_latched: bool = false
+var _sprint_latched: bool = false
+
+
+## A setting that an older settings file may not have.
+static func pref(key: StringName, fallback: Variant) -> Variant:
+	var value: Variant = Settings.value(key)
+	return fallback if value == null else value
 
 
 ## Reads the Input singleton. With control off everything is neutral, so held
@@ -39,12 +50,12 @@ func poll(enabled: bool) -> void:
 		clear()
 		return
 	move = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	sprint = Input.is_action_pressed("sprint")
+	_read_latches()
+	holds_crouch = not pref(&"toggle_crouch", true)
 	jump_pressed = Input.is_action_just_pressed("jump")
 	jump_held = Input.is_action_pressed("jump")
 	crouch_pressed = Input.is_action_just_pressed("crouch")
 	crouch_held = Input.is_action_pressed("crouch")
-	aim = Input.is_action_pressed("aim")
 	fire_pressed = Input.is_action_just_pressed("fire")
 	fire_held = Input.is_action_pressed("fire")
 	reload_pressed = Input.is_action_just_pressed("reload")
@@ -66,7 +77,32 @@ func poll(enabled: bool) -> void:
 		cycle -= 1
 
 
+## Sprint and aim either follow the key or switch on and off, by setting.
+func _read_latches() -> void:
+	sprint = Input.is_action_pressed("sprint")
+	if pref(&"toggle_sprint", false):
+		if Input.is_action_just_pressed("sprint"):
+			_sprint_latched = not _sprint_latched
+		if move.length() < 0.3:
+			_sprint_latched = false
+		sprint = _sprint_latched
+	aim = Input.is_action_pressed("aim")
+	if pref(&"toggle_aim", false):
+		if Input.is_action_just_pressed("aim"):
+			_aim_latched = not _aim_latched
+		elif Input.is_action_just_pressed("sprint"):
+			_aim_latched = false
+		aim = _aim_latched
+
+
+## Forgets switched-on aim and sprint (hands full, new situation).
+func release_latches() -> void:
+	_aim_latched = false
+	_sprint_latched = false
+
+
 func clear() -> void:
+	release_latches()
 	move = Vector2.ZERO
 	sprint = false
 	jump_pressed = false

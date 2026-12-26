@@ -10,6 +10,7 @@ const TIMEOUT: float = 400.0
 ## Every script here gets run(driver, course).
 const RUNS: Dictionary = {
 	"movement": "res://tests/playtest/movement_run.gd",
+	"camera": "res://tests/playtest/camera_run.gd",
 	"water": "res://tests/playtest/water_run.gd",
 	"vehicle": "res://tests/playtest/vehicle_run.gd",
 	"items": "res://tests/playtest/items_run.gd",

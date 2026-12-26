@@ -32,6 +32,9 @@ const BLEND: float = 9.0
 const SHAKE_DECAY: float = 1.7
 const SHAKE_ANGLES: Vector3 = Vector3(0.07, 0.06, 0.09)
 const RECOIL_RETURN: float = 7.5
+## The view glides over from a vehicle's camera instead of cutting.
+const HANDOFF_SECONDS: float = 0.5
+const HANDOFF_RANGE: float = 16.0
 
 var yaw: float = 0.0
 var pitch: float = -0.12
@@ -56,6 +59,8 @@ var _stick_held: float = 0.0
 var _behind: bool = false
 var _eye_blend: float = 0.0
 var _probe: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+var _handoff: Dictionary = {}
+var _handoff_left: float = 0.0
 
 @onready var _camera: Camera3D = $Camera
 
@@ -76,10 +81,30 @@ func setup(player: Player) -> void:
 	snap()
 
 
-## Re-activates this camera (after leaving a vehicle or a cutscene).
-func make_current() -> void:
+## The view on screen right now, whoever owns it. Take it before the other
+## camera is switched off and hand it to make_current().
+func on_screen() -> Dictionary:
+	var shown := get_viewport().get_camera_3d()
+	if shown == null or shown == _camera:
+		return {}
+	return {"view": shown.global_transform, "fov": shown.fov}
+
+
+## Re-activates this camera (after leaving a vehicle or a cutscene). With
+## `from` it keeps the heading of the other view and glides over from there.
+func make_current(from: Dictionary = {}) -> void:
+	_handoff = from
+	_handoff_left = 0.0
+	if not from.is_empty():
+		var ahead: Vector3 = -(from["view"] as Transform3D).basis.z
+		look(PlayerMotion.yaw_of(ahead), clampf(asin(clampf(ahead.y, -1.0, 1.0)), -0.45, 0.2))
 	_camera.make_current()
 	snap()
+	if from.is_empty():
+		return
+	if (from["view"] as Transform3D).origin.distance_to(eye()) < HANDOFF_RANGE:
+		_handoff_left = HANDOFF_SECONDS
+		_glide_in(0.0)
 
 
 func look(new_yaw: float, new_pitch: float) -> void:
@@ -102,6 +127,7 @@ func snap() -> void:
 ## strength 0..1; repeated calls add up to 1.
 func shake(strength: float) -> void:
 	_trauma = clampf(_trauma + strength, 0.0, 1.0)
+	_rumble(strength, 0.12 + strength * 0.3)
 
 
 ## Shake that fades with distance: explosions, heavy machinery.
@@ -113,6 +139,12 @@ func shake_at(at: Vector3, strength: float, radius: float = 40.0) -> void:
 ## Weapon climb in degrees. Most of it settles back on its own.
 func kick(up: float, side: float) -> void:
 	_recoil_goal += Vector2(deg_to_rad(side), deg_to_rad(up))
+
+
+func _rumble(strength: float, seconds: float) -> void:
+	if using_pad and strength > 0.04 and PlayerInput.pref(&"vibration", true):
+		var amount := clampf(strength * 1.6, 0.0, 1.0)
+		Input.start_joy_vibration(0, amount, amount * amount, seconds)
 
 
 # --- queries -----------------------------------------------------------------
@@ -132,6 +164,11 @@ func eye() -> Vector3:
 
 func current_fov() -> float:
 	return _camera.fov
+
+
+## Looking out of the body's own eyes (not through a lens).
+func is_first_person() -> bool:
+	return first_person and _eye_blend > 0.6 and not _player.equipment.uses_lens()
 
 
 func camera_node() -> Camera3D:
@@ -166,10 +203,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	turn(-motion.screen_relative.x * scale, -motion.screen_relative.y * scale)
 
 
-## Turns the view (radians); respects the invert setting for pitch.
+## Turns the view (radians); respects the invert settings.
 func turn(by_yaw: float, by_pitch: float) -> void:
 	if Settings.value(&"invert_y"):
 		by_pitch = -by_pitch
+	if PlayerInput.pref(&"invert_x", false):
+		by_yaw = -by_yaw
 	yaw = wrapf(yaw + by_yaw, -PI, PI)
 	pitch = clampf(pitch + by_pitch, PITCH_MIN, PITCH_MAX)
 
@@ -193,7 +232,7 @@ func _read_stick(delta: float) -> void:
 	using_pad = true
 	_stick_held = _stick_held + delta if raw.length() > 0.92 else 0.0
 	var boost := 1.0 + STICK_BOOST * CameraFeel.turn_boost(_stick_held, 0.22, 0.4)
-	var rate := STICK_RATE * float(Settings.value(&"mouse_sensitivity")) * _zoom_scale()
+	var rate := STICK_RATE * float(PlayerInput.pref(&"stick_sensitivity", 1.0)) * _zoom_scale()
 	var assist := _player.equipment.aim_friction()
 	turn(-stick.x * rate.x * boost * assist * delta, -stick.y * rate.y * assist * delta)
 
@@ -210,15 +249,20 @@ func _process(delta: float) -> void:
 		var pull := _player.equipment.aim_pull(delta)
 		yaw = wrapf(yaw + pull.x, -PI, PI)
 		pitch = clampf(pitch + pull.y, PITCH_MIN, PITCH_MAX)
-	_handle_buttons()
 	_blend_mode(delta)
 	_settle_recoil(delta)
 	_trauma = maxf(_trauma - SHAKE_DECAY * delta, 0.0)
 	_follow(delta)
 	_place(delta)
+	if _handoff_left > 0.0:
+		_glide_in(delta)
 
 
-func _handle_buttons() -> void:
+## Buttons belong to the physics tick that read them; a frame could see the
+## same press twice.
+func _physics_process(_delta: float) -> void:
+	if _player == null or not _camera.current:
+		return
 	var input := _player.input
 	var aiming := _player.equipment.is_aiming()
 	if input.look_behind_pressed and aiming:
@@ -250,6 +294,19 @@ func _mode_id() -> StringName:
 	if _player.equipment.is_fighting():
 		return &"fight"
 	return _player.state.camera_mode()
+
+
+## Between the other camera's place and ours, never behind a wall.
+func _glide_in(delta: float) -> void:
+	_handoff_left = maxf(_handoff_left - delta, 0.0)
+	var share := smoothstep(0.0, 1.0, _handoff_left / HANDOFF_SECONDS)
+	var goal := _camera.global_transform
+	var view := goal.interpolate_with(_handoff["view"], share)
+	_probe.collision_mask = Layers.WORLD
+	view.origin = _sweep(_pivot, view.origin)
+	_probe.collision_mask = Layers.WORLD | Layers.VEHICLE
+	_camera.global_transform = view
+	_camera.fov = lerpf(_camera.fov, _handoff["fov"], share)
 
 
 ## Eye view: first person on foot, or looking through a lens.
@@ -308,6 +365,7 @@ func _shake_basis() -> Basis:
 	if _trauma <= 0.0:
 		return Basis.IDENTITY
 	var amount := CameraFeel.shake_amount(_trauma)
+	amount *= clampf(float(PlayerInput.pref(&"camera_shake", 1.0)), 0.0, 1.0)
 	var t := _clock * 21.0
 	return Basis.from_euler(
 		(
