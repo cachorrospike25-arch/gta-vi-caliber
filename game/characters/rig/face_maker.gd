@@ -62,7 +62,9 @@ static func build(profile: CharacterProfile) -> Dictionary:
 	var thin := clampf((0.5 - profile.weight) * 2.0, 0.0, 1.0)
 	var random := RandomNumberGenerator.new()
 	random.seed = hash([profile.face_seed, "build"])
-	var belly := clampf(heavy * random.randf_range(0.35, 1.0) + maxf(profile.age - 0.5, 0.0) * 0.5, 0.0, 1.0)
+	var belly := clampf(
+		heavy * random.randf_range(0.35, 1.0) + maxf(profile.age - 0.5, 0.0) * 0.5, 0.0, 1.0
+	)
 	var result := {
 		&"heavy": heavy * (0.95 if profile.body == &"female" else 0.85),
 		&"thin": thin,
@@ -78,7 +80,9 @@ static func build(profile: CharacterProfile) -> Dictionary:
 
 
 ## Ancestry follows the skin tone loosely, with plenty of mixing.
-static func _ancestry(result: Dictionary, profile: CharacterProfile, random: RandomNumberGenerator) -> void:
+static func _ancestry(
+	result: Dictionary, profile: CharacterProfile, random: RandomNumberGenerator
+) -> void:
 	var fixed := false
 	for race in RACES:
 		fixed = fixed or profile.face.has(race)

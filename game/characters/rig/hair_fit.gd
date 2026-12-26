@@ -5,7 +5,27 @@ extends RefCounted
 ## the entries of all shapes, times their weights, are added up.
 
 ## Style -> body it was modelled on.
-const HOME: Dictionary = {&"buzz": &"male", &"short": &"male", &"fade": &"male", &"side_part": &"male", &"slick_back": &"male", &"receding": &"male", &"curly": &"male", &"curly_long": &"female", &"afro": &"female", &"short_afro": &"male", &"long": &"female", &"wavy": &"female", &"bob": &"female", &"ponytail": &"female", &"man_bun": &"male", &"bun": &"female", &"cornrows": &"male", &"braids": &"female", &"locs": &"male"}
+const HOME: Dictionary = {
+	&"buzz": &"male",
+	&"short": &"male",
+	&"fade": &"male",
+	&"side_part": &"male",
+	&"slick_back": &"male",
+	&"receding": &"male",
+	&"curly": &"male",
+	&"curly_long": &"female",
+	&"afro": &"female",
+	&"short_afro": &"male",
+	&"long": &"female",
+	&"wavy": &"female",
+	&"bob": &"female",
+	&"ponytail": &"female",
+	&"man_bun": &"male",
+	&"bun": &"female",
+	&"cornrows": &"male",
+	&"braids": &"female",
+	&"locs": &"male"
+}
 ## kind -> body -> shape -> [offset, extra scale]
 const SHAPES: Dictionary = {
 	&"hair":

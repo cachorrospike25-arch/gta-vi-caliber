@@ -14,7 +14,9 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		_options[pair[0]] = pair[1] if pair.size() > 1 else "1"
-	RenderingServer.sub_surface_scattering_set_quality(RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM)
+	RenderingServer.sub_surface_scattering_set_quality(
+		RenderingServer.SUB_SURFACE_SCATTERING_QUALITY_MEDIUM
+	)
 	_light()
 	for profile in _profiles():
 		var rig := CharacterFactory.create(profile)
@@ -88,7 +90,9 @@ func _light() -> void:
 func _camera() -> void:
 	var camera := Camera3D.new()
 	add_child(camera)
-	var middle := Vector3(GAP * (_rigs.size() - 1) * 0.5 * float(_options.get("gap", "1")), 0.0, 0.0)
+	var middle := Vector3(
+		GAP * (_rigs.size() - 1) * 0.5 * float(_options.get("gap", "1")), 0.0, 0.0
+	)
 	var view: String = _options.get("view", "body")
 	var height := 0.9
 	var away := 3.0
@@ -103,7 +107,9 @@ func _camera() -> void:
 			height = _rigs[0].body_height() - 0.33
 			away = 1.7 + 0.8 * (_rigs.size() - 1)
 			camera.fov = 30.0
-	away = float(_options.get("away", str(maxf(away, _rigs.size() * GAP * 0.86 if view == "body" else away))))
+	away = float(
+		_options.get("away", str(maxf(away, _rigs.size() * GAP * 0.86 if view == "body" else away)))
+	)
 	height = float(_options.get("height", str(height)))
 	angle = deg_to_rad(float(_options.get("angle", "0")))
 	camera.position = middle + Vector3(sin(angle) * away, height, -cos(angle) * away)
@@ -154,5 +160,7 @@ func _save(images: Array[Image]) -> void:
 	var sheet := Image.create(crop * images.size(), size.y, false, Image.FORMAT_RGB8)
 	for i in images.size():
 		images[i].convert(Image.FORMAT_RGB8)
-		sheet.blit_rect(images[i], Rect2i((size.x - crop) / 2, 0, crop, size.y), Vector2i(crop * i, 0))
+		sheet.blit_rect(
+			images[i], Rect2i((size.x - crop) / 2, 0, crop, size.y), Vector2i(crop * i, 0)
+		)
 	sheet.save_png(_options.get("out", "user://stage.png"))

@@ -4,7 +4,9 @@ extends RefCounted
 ## measured fits in HairFit.
 
 
-static func transform_of(part: CharacterLook.Part, profile: CharacterProfile, shapes: Dictionary) -> Transform3D:
+static func transform_of(
+	part: CharacterLook.Part, profile: CharacterProfile, shapes: Dictionary
+) -> Transform3D:
 	var offset := Vector3.ZERO
 	var size := Vector3.ONE
 	var home: StringName = &"male"

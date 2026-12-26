@@ -3,6 +3,7 @@ extends RefCounted
 ## Works out what a person consists of: which meshes, materials and colours.
 ## Pure data; CharacterRig turns it into nodes.
 
+
 ## One visible piece. `key` is a mesh key without its level suffix.
 class Part:
 	var key: String
@@ -69,7 +70,10 @@ func _add_skin(profile: CharacterProfile) -> void:
 	var lip_strength := random.randf_range(0.3, 0.55)
 	if body == &"female":
 		var makeup: Array[Color] = [
-			Color(0.6, 0.2, 0.22), Color(0.52, 0.16, 0.2), Color(0.66, 0.33, 0.3), Color(0.45, 0.14, 0.14)
+			Color(0.6, 0.2, 0.22),
+			Color(0.52, 0.16, 0.2),
+			Color(0.66, 0.33, 0.3),
+			Color(0.45, 0.14, 0.14)
 		]
 		lips = tone.lerp(makeup[random.randi() % makeup.size()], random.randf_range(0.35, 0.85))
 		lip_strength = random.randf_range(0.45, 0.85)
@@ -78,11 +82,15 @@ func _add_skin(profile: CharacterProfile) -> void:
 	var scalp: float = SCALP_SHARE.get(profile.hair_style, 0.82)
 	var stubble := 0.0
 	if body == &"male":
-		stubble = {&"none": random.randf_range(0.0, 0.16), &"stubble": 0.62}.get(profile.facial_hair, 0.72)
+		stubble = {&"none": random.randf_range(0.0, 0.16), &"stubble": 0.62}.get(
+			profile.facial_hair, 0.72
+		)
 	var common := {&"skin_tone": tone, &"skin_state": state, &"underwear": LINING}
 	var head := Part.new("%s/head" % body)
 	head.surfaces = [
-		CharacterParts.material(&"head"), CharacterParts.material(&"eyes"), CharacterParts.material(&"lashes")
+		CharacterParts.material(&"head"),
+		CharacterParts.material(&"eyes"),
+		CharacterParts.material(&"lashes")
 	]
 	head.uniforms = common.duplicate()
 	head.uniforms[&"lip_color"] = lips
@@ -109,9 +117,7 @@ func _shows_feet(profile: CharacterProfile) -> bool:
 
 
 static func _mesh_data(profile: CharacterProfile, slot: StringName) -> Dictionary:
-	if not profile.outfit.has(slot):
-		return {}
-	var item := Wardrobe.garment(profile.outfit[slot].get("id", &""))
+	var item := Wardrobe.garment(Wardrobe.worn(profile.outfit, slot).get("id", &""))
 	return WardrobeData.MESHES.get(item.get("mesh", &""), {})
 
 
@@ -120,9 +126,7 @@ func _add_clothes(profile: CharacterProfile) -> void:
 	lower = &"legs"
 	var outer := _mesh_data(profile, &"outer")
 	for slot: StringName in [&"bottom", &"top", &"outer", &"shoes", &"bag", &"hat", &"glasses"]:
-		if not profile.outfit.has(slot):
-			continue
-		var entry: Dictionary = profile.outfit[slot]
+		var entry := Wardrobe.worn(profile.outfit, slot)
 		var item := Wardrobe.garment(entry.get("id", &""))
 		if item.is_empty() or not Wardrobe.fits(entry["id"], profile.body):
 			continue
@@ -148,7 +152,9 @@ func _add_clothes(profile: CharacterProfile) -> void:
 			&"shoes":
 				sole = data.get("sole", 0.0)
 		if slot == &"top" and not outer.is_empty():
-			part.uniforms[&"layer"] = Vector4(1.0, 1.0 if outer.get("sleeves", true) else 0.0, 0.0, 0.0)
+			part.uniforms[&"layer"] = Vector4(
+				1.0, 1.0 if outer.get("sleeves", true) else 0.0, 0.0, 0.0
+			)
 		parts.append(part)
 
 

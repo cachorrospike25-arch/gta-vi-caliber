@@ -16,7 +16,7 @@ func process(_delta: float) -> void:
 	pass
 
 
-func set_body(_size: float, sole: float) -> void:
+func set_body(_size: float, _sole: float) -> void:
 	pass
 
 

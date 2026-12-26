@@ -85,7 +85,9 @@ static func material(kind: StringName) -> ShaderMaterial:
 
 
 ## Material of one garment on one body; fabric is a CharacterFabric id.
-static func cloth_material(body: StringName, garment: StringName, fabric: StringName) -> ShaderMaterial:
+static func cloth_material(
+	body: StringName, garment: StringName, fabric: StringName
+) -> ShaderMaterial:
 	var key := StringName("%s/%s" % [body, garment])
 	if not _materials.has(key):
 		var result: ShaderMaterial = CharacterFabric.material(fabric)

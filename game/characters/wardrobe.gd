@@ -41,7 +41,9 @@ static func fits(id: StringName, body: StringName) -> bool:
 
 
 ## Ids tagged for a role or style (&"beach", &"police", &"formal" ...).
-static func tagged(tag: StringName, slot: StringName = &"", body: StringName = &"") -> Array[StringName]:
+static func tagged(
+	tag: StringName, slot: StringName = &"", body: StringName = &""
+) -> Array[StringName]:
 	var result: Array[StringName] = []
 	for id: StringName in WardrobeData.GARMENTS:
 		var data: Dictionary = WardrobeData.GARMENTS[id]
@@ -50,6 +52,17 @@ static func tagged(tag: StringName, slot: StringName = &"", body: StringName = &
 		if tag in data.get("tags", []) and fits(id, body):
 			result.append(id)
 	return result
+
+
+## What an outfit has in a slot, always as {"id", "color", ...}. A plain id is
+## accepted too; an empty slot gives {}.
+static func worn(outfit: Dictionary, slot: StringName) -> Dictionary:
+	var entry: Variant = outfit.get(slot)
+	if entry is Dictionary:
+		return entry
+	if entry is String or entry is StringName:
+		return wear(StringName(entry))
+	return {}
 
 
 ## Entry for CharacterProfile.outfit with the default colours of an item.
