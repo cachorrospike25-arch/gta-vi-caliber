@@ -44,14 +44,14 @@ static func place(id: StringName, amount: int = 1, new_uid: StringName = &"") ->
 	return pickup
 
 
-## "Pegar Atadura", "Pegar 12 Pinos de Pressão", "Pegar R$ 40".
+## "Pegar Atadura", "Pegar Pinos de Pressão (12)", "Pegar R$ 40".
 static func prompt_text(id: StringName, amount: int) -> String:
 	if id == CASH:
 		return "Pegar R$ %d" % amount
 	var item := ItemDb.get_item(id)
 	if item == null:
 		return "Pegar"
-	return "Pegar %s" % item.name if amount <= 1 else "Pegar %d %s" % [amount, item.name]
+	return "Pegar %s" % item.name if amount <= 1 else "Pegar %s (%d)" % [item.name, amount]
 
 
 func _build() -> void:

@@ -61,7 +61,7 @@ func is_usable(car: Vehicle) -> bool:
 
 
 func is_locked(car: Vehicle) -> bool:
-	return not car.player_owned and bool(car.get(&"locked"))
+	return not car.player_owned and car.get(&"locked") == true
 
 
 func is_occupied(car: Vehicle) -> bool:

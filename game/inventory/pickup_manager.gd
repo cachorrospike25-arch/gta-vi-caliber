@@ -5,9 +5,11 @@ extends Node3D
 ## (test scenes) it only looks after dropped items.
 
 const SCAN_SECONDS: float = 0.4
+## Short enough that nobody sprints over a pickup between two looks.
+const UNDERFOOT_SECONDS: float = 0.1
 const SPAWN_RANGE: float = 90.0
 const FORGET_RANGE: float = 120.0
-const AUTO_RANGE: float = 1.0
+const AUTO_RANGE: float = 1.1
 ## Random finds are reshuffled every so many days.
 const RESHUFFLE_DAYS: int = 2
 ## Hours after which random finds may be there again.
@@ -23,6 +25,7 @@ var _live: Dictionary = {}
 var _taken: Dictionary = {}
 var _random_tiles: Dictionary = {}
 var _timer: float = 0.0
+var _underfoot_timer: float = 0.0
 
 
 ## Called by the player when it enters the tree.
@@ -60,6 +63,13 @@ static func now() -> float:
 
 
 ## Seen from outside: is this catalogue entry gone right now?
+## The pickup or container standing at a spot right now, or null.
+static func find(uid: StringName) -> Node3D:
+	if not is_instance_valid(_current) or not is_instance_valid(_current._live.get(uid)):
+		return null
+	return _current._live[uid]
+
+
 func is_taken(uid: StringName) -> bool:
 	return float(_taken.get(uid, -INF)) > now()
 
@@ -69,11 +79,16 @@ func live_count() -> int:
 
 
 func _physics_process(delta: float) -> void:
+	if not is_instance_valid(_player):
+		return
+	_underfoot_timer -= delta
+	if _underfoot_timer <= 0.0:
+		_underfoot_timer = UNDERFOOT_SECONDS
+		_collect_underfoot()
 	_timer -= delta
-	if _timer > 0.0 or not is_instance_valid(_player):
+	if _timer > 0.0:
 		return
 	_timer = SCAN_SECONDS
-	_collect_underfoot()
 	if Game.world == null or Game.state == Game.State.LOADING:
 		return
 	if _spots.is_empty():

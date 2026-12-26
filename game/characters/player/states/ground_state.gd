@@ -10,6 +10,8 @@ var crouching: bool = false
 var sprinting: bool = false
 
 var _airborne: float = 0.0
+## Low only because something is overhead: gets up by itself when it can.
+var _forced_low: bool = false
 var _slow_left: float = 0.0
 var _ladder_check: int = 0
 
@@ -20,9 +22,11 @@ func enter(previous: StringName, args: Dictionary) -> void:
 	sprinting = false
 	if previous not in [&"ledge", &"ground"]:
 		crouching = false
-	crouching = args.get("crouch", crouching)
+	crouching = args.get("crouch", crouching) and not _forced_low
+	_forced_low = false
 	if not crouching and not player.body.fits(player.global_position, PlayerTuning.STAND_HEIGHT):
 		crouching = true
+		_forced_low = true
 	_apply_height()
 
 
@@ -124,6 +128,8 @@ func _update_crouch() -> void:
 		set_crouching(not crouching)
 	elif crouching and player.input.sprint and player.input.move.length() > 0.5:
 		set_crouching(false)
+	elif _forced_low and Engine.get_physics_frames() % 8 == 0:
+		set_crouching(false)
 
 
 ## Standing up needs headroom; otherwise the player stays low.
@@ -134,6 +140,7 @@ func set_crouching(wanted: bool) -> void:
 		if not player.body.fits(player.global_position, PlayerTuning.STAND_HEIGHT):
 			return
 	crouching = wanted
+	_forced_low = false
 	_apply_height()
 
 

@@ -220,9 +220,10 @@ func reset_state() -> void:
 	discovered.clear()
 	quick_slots.fill(&"")
 	quick_item = &""
-	equipped = &""
+	equip(&"")
 	for id: StringName in START_ITEMS:
 		add(id, START_ITEMS[id])
+	Events.inventory_changed.emit()
 
 
 func save_data() -> Dictionary:

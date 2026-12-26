@@ -3,7 +3,7 @@ extends SceneTree
 ## climbing, swimming, driving, items, combat, going down and coming back,
 ## saving and loading. Ends with the measured feel numbers.
 ##   godot --headless --fixed-fps 60 --path game \
-##       --script res://tests/gameplay_playtest.gd [-- --only=movement]
+##       --script res://tests/gameplay_playtest.gd [-- --only=movement,items]
 ## Without --fixed-fps it runs in real time (about two minutes).
 
 const TIMEOUT: float = 400.0
@@ -11,6 +11,11 @@ const TIMEOUT: float = 400.0
 const RUNS: Dictionary = {
 	"movement": "res://tests/playtest/movement_run.gd",
 	"water": "res://tests/playtest/water_run.gd",
+	"vehicle": "res://tests/playtest/vehicle_run.gd",
+	"items": "res://tests/playtest/items_run.gd",
+	"combat": "res://tests/playtest/combat_run.gd",
+	# Last: it replaces the course by the real game.
+	"session": "res://tests/playtest/session_run.gd",
 }
 
 var _elapsed: float = 0.0
@@ -33,10 +38,10 @@ func _run() -> void:
 	var log := TestErrorLog.start()
 	# Autoloads exist only now, so everything that names them loads here.
 	var driver: RefCounted = load("res://tests/playtest/driver.gd").new(self)
-	var only := ""
+	var only: PackedStringArray = RUNS.keys()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--only="):
-			only = argument.trim_prefix("--only=")
+			only = argument.trim_prefix("--only=").split(",")
 	var course: Node3D = load("res://tests/playtest/course.gd").new()
 	root.add_child(course)
 	current_scene = course
@@ -47,7 +52,7 @@ func _run() -> void:
 	driver.set("player", player)
 	await physics_frame
 	for id: String in RUNS:
-		if only == "" or only == id:
+		if id in only:
 			print("playtest: ", id)
 			await load(RUNS[id]).new().run(driver, course)
 	driver.call("check", "no errors in the log", log.errors().is_empty(), log.errors().slice(0, 3))
