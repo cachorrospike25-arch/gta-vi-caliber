@@ -78,7 +78,7 @@ def pipa():
     c.side_lip()
     c.cockpit((-0.02, 0.55), (-0.78, 0.57), lever="manual", trim="paint", x=0.34, seat_width=0.47, reach=0.70)
     c.shelf(0.80, 0.965, 0.98)
-    c.later.append(lambda: parts.spoiler(c, 0.878, 1.02, 1.385, 0.17, 0.02, 0, tilt=10, sweep_back=0.05, part="boot"))
+    c.later.append(lambda: parts.spoiler(c, 0.872, 1.06, 1.352, 0.21, 0.034, -1, tilt=3, sweep_back=0.05, part="boot"))
     return c.done()
 
 

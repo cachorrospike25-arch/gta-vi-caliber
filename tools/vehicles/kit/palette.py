@@ -100,10 +100,11 @@ def write_include(path):
     ]
     for i, entry in enumerate(ENTRIES):
         r, g, b = (linear(c) for c in rgb(i))
-        lines.append("\tvec4(%.4f, %.4f, %.4f, %d.0), // %d %s" % (r, g, b, entry[4], i, entry[0]))
+        comma = "," if i < count - 1 else ""
+        lines.append("\tvec4(%.4f, %.4f, %.4f, %d.0)%s // %d %s" % (r, g, b, entry[4], comma, i, entry[0]))
     lines += ["};", "// x: roughness, y: metallic", "const vec2 PALETTE_SURFACE[%d] = {" % count]
-    for entry in ENTRIES:
-        lines.append("\tvec2(%.3f, %.3f)," % (entry[2], entry[3]))
+    for i, entry in enumerate(ENTRIES):
+        lines.append("\tvec2(%.3f, %.3f)%s" % (entry[2], entry[3], "," if i < count - 1 else ""))
     lines.append("};")
     for i, entry in enumerate(ENTRIES):
         lines.append("const int PAL_%s = %d;" % (entry[0].upper(), i))

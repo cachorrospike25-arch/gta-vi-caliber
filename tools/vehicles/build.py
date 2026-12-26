@@ -4,6 +4,7 @@
   python3 tools/vehicles/build.py marujo_pipa     only these
   python3 tools/vehicles/build.py --preview DIR   also renders four views each
   python3 tools/vehicles/build.py --no-bake       skip ambient occlusion (fast)
+  python3 tools/vehicles/build.py --imports       set Godot's import options
 
 Needs Blender's Python module (bpy) and numpy. Output: game/vehicles/models.
 All shapes come from this folder; no outside asset is used."""
@@ -45,6 +46,35 @@ def build_wheels():
     glb.write(os.path.join(OUT, "wheels.glb"))
 
 
+IMPORT_OPTIONS = {
+    "meshes/ensure_tangents": "false",
+    "meshes/generate_lods": "false",
+    "meshes/create_shadow_meshes": "true",
+    "meshes/light_baking": "0",
+    "animation/import": "false",
+    "import_script/path": '"res://vehicles/model/vehicle_import.gd"',
+}
+
+
+def patch_imports():
+    """Sets the import options of models Godot has already seen once. New
+    models need: godot --import, this step, godot --import again."""
+    changed = 0
+    for name in sorted(os.listdir(OUT)):
+        if not name.endswith(".glb.import"):
+            continue
+        path = os.path.join(OUT, name)
+        lines = open(path).read().split("\n")
+        fresh = []
+        for line in lines:
+            key = line.split("=")[0]
+            fresh.append("%s=%s" % (key, IMPORT_OPTIONS[key]) if key in IMPORT_OPTIONS else line)
+        if fresh != lines:
+            open(path, "w").write("\n".join(fresh))
+            changed += 1
+    print("import options set in %d files" % changed)
+
+
 def turned(g):
     """Wheel axis from +z to +x (outside of a right-hand wheel)."""
     return g.rotate("y", 90)
@@ -78,7 +108,11 @@ def main():
     parser.add_argument("--preview", default="")
     parser.add_argument("--views", default="front,rear,side,nose")
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--imports", action="store_true", help="only set Godot's import options")
     args = parser.parse_args()
+    if args.imports:
+        patch_imports()
+        return
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(SHADERS, exist_ok=True)
     from kit import palette

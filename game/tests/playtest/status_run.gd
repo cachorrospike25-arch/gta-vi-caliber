@@ -41,8 +41,9 @@ func _locked_car(with_pick: bool) -> void:
 	var wanted := "Abrir com a gazua" if with_pick else "Forçar a porta"
 	_d.check("%s: says how" % how, player.interaction_prompt == wanted, player.interaction_prompt)
 	await _d.tap(&"enter_vehicle")
-	await _d.seconds(0.6)
-	_d.check("%s: takes time" % how, player.vehicle == null and player.action_progress > 0.1)
+	# First the walk to the door, then the work on the lock.
+	var works := await _d.until(func() -> bool: return player.action_progress > 0.1, 3.0)
+	_d.check("%s: takes time" % how, works and player.vehicle == null, player.action_progress)
 	var inside := await _d.until(func() -> bool: return player.vehicle == car, 6.0)
 	_d.check("%s: opens" % how, inside and car.get(&"locked") == false)
 	var is_loud := &"vandalism" in crimes

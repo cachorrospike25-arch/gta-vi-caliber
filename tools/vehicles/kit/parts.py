@@ -475,7 +475,8 @@ def rails(car, s0, s1, x, look="satin", radius=0.014, lift=0.045):
 
 def spoiler(car, s, width, z, chord=0.16, thick=0.018, posts=2, look="paint", part="boot", sweep_back=0.05,
             post_look="gloss_black", tilt=8.0, tips=0.0):
-    """Wing on stands. s: station of its middle."""
+    """Wing on stands. s: station of its middle; posts: 2, 0 (one in the
+    middle) or -1 (none, lies on the roof edge)."""
     y = car.y(s)
     n = 13
     x = np.linspace(-width * 0.5, width * 0.5, n)
@@ -487,7 +488,7 @@ def spoiler(car, s, width, z, chord=0.16, thick=0.018, posts=2, look="paint", pa
     turn = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
     foil = foil @ turn.T
     pieces = [sweep(path, foil[:, ::1] * np.array([-1, 1]), look, np.array([0, 0, 1.0]), angle=50)]
-    for side in (-1, 1) if posts == 2 else (0,):
+    for side in {2: (-1, 1), 0: (0,)}.get(posts, ()):
         px = side * width * 0.32
         base = car.ch.point("spine", [(abs(px), car.ch.w_at(y))])[0]
         pieces.append(sweep([(px, y, base[2] - 0.02), (px, y + sweep_back * 0.6, z)],
