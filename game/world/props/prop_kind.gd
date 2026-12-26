@@ -10,6 +10,19 @@ var lods: Array = []
 var solid: Vector3 = Vector3.ZERO
 ## Above zero the object is loose: cars send it flying (kg).
 var mass: float = 0.0
+## Shape shared by every loose object of this kind.
+var shape: BoxShape3D
+## Trees only: picture that stands in for the mesh far away, or -1.
+var picture: int = -1
+var picture_size: Vector2 = Vector2.ONE
+var picture_tint: Color = Color.WHITE
+var casts: bool = true
+
+
+## Small things may skip the shadow maps from here on.
+func shadowless() -> PropKind:
+	casts = false
+	return self
 
 
 ## Adds one level of detail made of a solid part and a leafy part.
@@ -23,13 +36,16 @@ func lod(
 		_add_surface(mesh, solid_part, look, bands)
 	if leaf_part != null and not leaf_part.is_empty():
 		_add_surface(mesh, leaf_part, &"billboard" if look == &"billboard" else &"foliage", bands)
-	lods.append([mesh, bands, look != &"billboard"])
+	lods.append([mesh, bands, look != &"billboard" and casts])
 	return self
 
 
 func body(size: Vector3, weight: float = 0.0) -> PropKind:
 	solid = size
 	mass = weight
+	if weight > 0.0:
+		shape = BoxShape3D.new()
+		shape.size = size
 	return self
 
 

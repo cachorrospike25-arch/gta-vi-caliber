@@ -35,11 +35,8 @@ static var tile_mask: ImageTexture
 static var night: float = 0.0
 
 static var _all: Array[ShaderMaterial] = []
-## Materials that hide instances by distance or move with the wind.
-static var _instanced: Array[ShaderMaterial] = []
 static var _bases: Dictionary = {}
 static var _ranged: Dictionary = {}
-static var _wind := Vector3.INF
 static var _named: Dictionary = {}
 static var _mask_image: Image
 static var _noise: Texture2D
@@ -101,7 +98,6 @@ static func ranged(base: StringName, bands: Vector4) -> ShaderMaterial:
 		var material: ShaderMaterial = (_bases[base] as ShaderMaterial).duplicate()
 		material.set_shader_parameter(&"lod_range", bands)
 		_ranged[key] = material
-		_instanced.append(material)
 		_all.append(material)
 	return _ranged[key]
 
@@ -130,20 +126,11 @@ static func adopt(material: ShaderMaterial) -> void:
 
 
 ## Called every frame by the streamer.
-static func update(view_position: Vector3) -> void:
-	var seconds := fmod(Time.get_ticks_msec() / 1000.0, 32.0)
-	for material in _instanced:
-		material.set_shader_parameter(&"view_pos", view_position)
+static func update() -> void:
+	var seconds := fmod(signal_seconds(), 32.0)
 	for key: Array in _ranged:
 		if key[0] == &"signal":
 			(_ranged[key] as ShaderMaterial).set_shader_parameter(&"signal_time", seconds)
-	var wind := Vector3(Weather.wind.x, 0.0, Weather.wind.z)
-	wind = wind.limit_length(16.0) / 16.0 + wind.normalized() * 0.05
-	if not wind.is_equal_approx(_wind):
-		_wind = wind
-		for key: Array in _ranged:
-			if key[0] == &"foliage":
-				(_ranged[key] as ShaderMaterial).set_shader_parameter(&"wind_dir", wind)
 	var now := Vector2(Clock.hour(), Weather.wetness)
 	if absf(now.x - _last.x) < 0.01 and absf(now.y - _last.y) < 0.01:
 		return
@@ -154,6 +141,11 @@ static func update(view_position: Vector3) -> void:
 		material.set_shader_parameter(&"night", night)
 		material.set_shader_parameter(&"wetness", now.y)
 		material.set_shader_parameter(&"lit_share", share)
+
+
+## Time base of the traffic lights: pass it to RoadGraph.signal_state().
+static func signal_seconds() -> float:
+	return Time.get_ticks_msec() / 1000.0
 
 
 static func night_at(hour: float) -> float:

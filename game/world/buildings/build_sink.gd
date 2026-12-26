@@ -23,9 +23,9 @@ var ground: MeshBatch = MeshBatch.new(true)
 var boxes: Array = []
 var hulls: Array[PackedVector3Array] = []
 var faces: PackedVector3Array = PackedVector3Array()
-## Instanced props: name -> packed instance data (20 floats each).
+## Instanced props: name -> PropRows.
 var props: Dictionary = {}
-## Props that can be knocked over: [name, transform].
+## Props that can be knocked over: [name, transform, index among its rows].
 var loose: Array = []
 ## Lamps that may get a real light near the camera: [position, colour, range].
 var lamps: Array = []
@@ -122,43 +122,24 @@ func prop(
 		return
 	if is_near and kind.solid != Vector3.ZERO:
 		if kind.mass > 0.0:
-			loose.append([name, xf])
-			return
-		var scale := xf.basis.get_scale().x
-		block(xf.orthonormalized(), kind.solid * scale)
+			loose.append([name, xf, rows_of(name).count()])
+		else:
+			var scale := snappedf(xf.basis.get_scale().x, 0.1)
+			block(xf.orthonormalized(), kind.solid * scale)
 	if is_near == kind.is_landmark:
 		return
-	if not props.has(name):
-		props[name] = PackedFloat32Array()
-	var b := xf.basis
-	var o := xf.origin
-	(
-		(props[name] as PackedFloat32Array)
-		. append_array(
-			[
-				b.x.x,
-				b.y.x,
-				b.z.x,
-				o.x,
-				b.x.y,
-				b.y.y,
-				b.z.y,
-				o.y,
-				b.x.z,
-				b.y.z,
-				b.z.z,
-				o.z,
-				tint.r,
-				tint.g,
-				tint.b,
-				tint.a,
-				custom.r,
-				custom.g,
-				custom.b,
-				custom.a,
-			]
-		)
-	)
+	rows_of(name).add(xf, tint, custom)
+	if kind.picture >= 0:
+		var look := Color(kind.picture, kind.picture_size.x, kind.picture_size.y, 0.0)
+		rows_of(&"tree_card").add(xf, tint * kind.picture_tint, look)
+
+
+func rows_of(name: StringName) -> PropRows:
+	var rows: PropRows = props.get(name)
+	if rows == null:
+		rows = PropRows.new()
+		props[name] = rows
+	return rows
 
 
 func lamp(position: Vector3, color: Color, reach: float) -> void:

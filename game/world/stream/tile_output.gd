@@ -15,9 +15,10 @@ var hulls: Array[PackedVector3Array] = []
 var faces: PackedVector3Array = PackedVector3Array()
 ## Height map samples (already divided by the grid step) or empty.
 var field: PackedFloat32Array = PackedFloat32Array()
+## name -> PropRows
 var props: Dictionary = {}
-## Lowest and highest instance per prop name.
-var spans: Dictionary = {}
+## name -> MultiMesh, filled while the tile is attached (main thread).
+var crowds: Dictionary = {}
 var loose: Array = []
 var lamps: Array = []
 var extras: Array = []
@@ -42,14 +43,6 @@ func take(sink: BuildSink) -> void:
 	faces = sink.faces
 	props = sink.props
 	loose = sink.loose
-	for name: StringName in props:
-		var data: PackedFloat32Array = props[name]
-		var low := INF
-		var high := -INF
-		for i in range(7, data.size(), 20):
-			low = minf(low, data[i])
-			high = maxf(high, data[i])
-		spans[name] = Vector2(low, high)
 	lamps = sink.lamps
 	extras = sink.extras
 
@@ -65,5 +58,5 @@ func fingerprint() -> int:
 	parts.append(boxes.size())
 	parts.append(hash(field))
 	for name: StringName in props:
-		parts.append(hash(props[name]))
+		parts.append(hash((props[name] as PropRows).rows))
 	return hash(parts)

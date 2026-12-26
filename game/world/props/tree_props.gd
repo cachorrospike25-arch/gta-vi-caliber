@@ -4,7 +4,8 @@ extends RefCounted
 ## close, a light version further out, one painted card in the distance.
 
 const CLOSE: float = 46.0
-const MIDDLE: float = 150.0
+## Beyond this every tree is one painted card, all species in one draw call.
+const MIDDLE: float = 140.0
 const FAR: float = 100000.0
 const BARK_BROWN := Color("#7A6652")
 const BARK_GRAY := Color("#A39A8B")
@@ -25,6 +26,7 @@ static func add_all() -> void:
 	_pine(&"tree_pine", 13.0)
 	_palm(&"palm_royal", 11.5, 15, false)
 	_palm(&"palm_coco", 8.6, 14, true)
+	_card()
 
 
 static func _leafy(
@@ -167,26 +169,28 @@ static func _palm(name: StringName, height: float, fronds: int, is_coco: bool) -
 				0.42
 			)
 		kind.lod(
-			wood, leaves, 0.0 if step == 0 else CLOSE * 1.3, CLOSE * 1.3 if step == 0 else 170.0
+			wood, leaves, 0.0 if step == 0 else CLOSE * 1.3, CLOSE * 1.3 if step == 0 else MIDDLE
 		)
 	_picture(kind, 5 if is_coco else 4, Vector2(7.4, height * 1.38), tint)
 
 
-## Whole tree on one card; the shader keeps it turned to the viewer.
 static func _picture(kind: PropKind, cell: int, size: Vector2, tint: Color) -> void:
-	var from: float = kind.lods[-1][1].w
+	kind.picture = cell
+	kind.picture_size = size
+	kind.picture_tint = tint
+
+
+## Whole tree on one card; the shader keeps it turned to the viewer and takes
+## picture and size from the instance.
+static func _card() -> void:
 	var card := MeshBatch.new()
-	LeafKit.pen(card, tint, 0.0, 0.0, 0.0, 0.3)
-	var half := size.x * 0.5
+	LeafKit.pen(card, Color.WHITE, 0.0, 0.0, 0.0, 0.3)
 	var corners: Array[Vector3] = [
-		Vector3(-half, 0, 0),
-		Vector3(half, 0, 0),
-		Vector3(half, size.y, 0),
-		Vector3(-half, size.y, 0)
+		Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), Vector3(0.5, 1, 0), Vector3(-0.5, 1, 0)
 	]
 	var out: Array[Vector3] = [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK]
-	card.quad_smooth(corners, out, LeafKit.picture_uv(cell))
-	kind.lod(null, card, from, FAR, &"billboard")
+	card.quad_smooth(corners, out, LeafKit.picture_uv(0))
+	PropLibrary.add(&"tree_card", true).lod(null, card, MIDDLE, FAR, &"billboard")
 
 
 static func _trunk(

@@ -21,7 +21,7 @@ static func steps(output: TileOutput, root: Node3D) -> Array[Callable]:
 	for name: StringName in output.props:
 		for index in PropLibrary.kind(name).lods.size():
 			result.append(_add_instances.bind(output, root, name, index))
-	for i in range(0, output.loose.size(), 6):
+	for i in range(0, output.loose.size(), 8):
 		result.append(_add_loose.bind(output, root, i))
 	if not output.extras.is_empty():
 		result.append(_add_extras.bind(output, root))
@@ -32,24 +32,24 @@ static func steps(output: TileOutput, root: Node3D) -> Array[Callable]:
 static func _add_instances(output: TileOutput, root: Node3D, name: StringName, index: int) -> void:
 	var lod: Array = PropLibrary.kind(name).lods[index]
 	var bands: Vector4 = lod[1]
-	var data: PackedFloat32Array = output.props[name]
+	var rows: PropRows = output.props[name]
 	var mesh: ArrayMesh = lod[0]
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.use_colors = true
 	multi.use_custom_data = true
 	multi.mesh = mesh
-	@warning_ignore("integer_division")
-	multi.instance_count = data.size() / 20
-	multi.buffer = data
+	multi.instance_count = rows.count()
+	multi.buffer = rows.buffer()
+	if index == 0:
+		output.crowds[name] = multi
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = multi
 	var origin := MapLayout.tile_origin(output.tile)
-	var span: Vector2 = output.spans[name]
-	var tall := mesh.get_aabb().end.y * 1.4 + 1.0
+	var tall := 24.0 if name == &"tree_card" else mesh.get_aabb().end.y * 1.4 + 1.0
 	node.custom_aabb = AABB(
-		Vector3(origin.x - 4.0, span.x - 1.5, origin.y - 4.0),
-		Vector3(MapLayout.TILE + 8.0, span.y - span.x + tall + 1.5, MapLayout.TILE + 8.0)
+		Vector3(origin.x - 4.0, rows.low - 1.5, origin.y - 4.0),
+		Vector3(MapLayout.TILE + 8.0, rows.high - rows.low + tall + 1.5, MapLayout.TILE + 8.0)
 	)
 	if bands.x > 0.0:
 		node.visibility_range_begin = maxf(bands.x - TILE_REACH, 0.0)
@@ -62,25 +62,10 @@ static func _add_instances(output: TileOutput, root: Node3D, name: StringName, i
 
 ## Bins, cones, mailboxes: asleep until something runs into them.
 static func _add_loose(output: TileOutput, root: Node3D, from: int) -> void:
-	for i in range(from, mini(from + 6, output.loose.size())):
-		var kind := PropLibrary.kind(output.loose[i][0])
-		var body := RigidBody3D.new()
-		body.collision_layer = Layers.PROP
-		body.collision_mask = Layers.SOLID | Layers.PLAYER
-		body.mass = kind.mass
-		body.sleeping = true
-		body.continuous_cd = false
-		var shape := BoxShape3D.new()
-		shape.size = kind.solid
-		var holder := CollisionShape3D.new()
-		holder.shape = shape
-		holder.position.y = kind.solid.y * 0.5
-		body.add_child(holder)
-		var view := MeshInstance3D.new()
-		view.mesh = kind.lods[0][0]
-		view.visibility_range_end = (kind.lods[0][1] as Vector4).w
-		body.add_child(view)
-		body.transform = (output.loose[i][1] as Transform3D).orthonormalized()
+	for i in range(from, mini(from + 8, output.loose.size())):
+		var item: Array = output.loose[i]
+		var body := LooseProp.new()
+		body.setup(PropLibrary.kind(item[0]), item[1], output.crowds[item[0]], item[2])
 		root.add_child(body)
 
 
