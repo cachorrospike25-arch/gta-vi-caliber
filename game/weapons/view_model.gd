@@ -8,7 +8,7 @@ const HAND_MODEL: String = "res://weapons/models/hand.glb"
 const SIZE: float = 0.42
 const HIP: Dictionary = {
 	&"one_hand": Vector3(0.2, -0.2, -0.5),
-	&"two_hand": Vector3(0.17, -0.22, -0.4),
+	&"two_hand": Vector3(0.15, -0.2, -0.32),
 	&"melee": Vector3(0.26, -0.24, -0.5),
 }
 const AIMED: Vector3 = Vector3(0.03, -0.14, -0.4)
@@ -42,8 +42,9 @@ func show_item(item: ItemDef) -> void:
 		return
 	_grip = item.data.get("grip", &"one_hand")
 	_held = HeldItem.new(item)
-	if ResourceLoader.exists(HAND_MODEL):
-		_held.add_child((load(HAND_MODEL) as PackedScene).instantiate())
+	var hand := ItemModels.open(HAND_MODEL)
+	if hand != null:
+		_held.add_child(hand)
 	add_child(_held)
 	for mesh: MeshInstance3D in _held.find_children("*", "MeshInstance3D", true, false):
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

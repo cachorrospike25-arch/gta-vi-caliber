@@ -65,7 +65,7 @@ const NEAR: Array[Array] = [
 	[&"cove_pins", &"ammo_light", 36, &"smugglers_cove", -5.0, 1.5, 72],
 	[&"cove_safe", &"strongbox", 1, &"smugglers_cove", 0.0, -12.0, 120],
 	[&"observatory_flares", &"ammo_flare", 6, &"observatory", 10.0, 2.0, 72],
-	[&"observatory_safe", &"strongbox", 1, &"observatory", -11.0, 2.0, 120],
+	[&"observatory_safe", &"strongbox", 1, &"observatory", 20.0, -16.0, 120],
 	[&"wreck_safe", &"strongbox", 1, &"shipwreck", 18.0, 4.0, 120],
 	# --- azulejos antigos: old facades ---
 	[&"tile_1", &"old_tile", 1, &"clothes_old", 7.0, 0.9, 0],

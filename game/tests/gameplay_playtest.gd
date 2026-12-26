@@ -15,9 +15,15 @@ const RUNS: Dictionary = {
 	"vehicle": "res://tests/playtest/vehicle_run.gd",
 	"items": "res://tests/playtest/items_run.gd",
 	"combat": "res://tests/playtest/combat_run.gd",
+	"npc": "res://tests/playtest/npc_run.gd",
+	"gear": "res://tests/playtest/gear_run.gd",
+	"status": "res://tests/playtest/status_run.gd",
 	# Last: it replaces the course by the real game.
 	"session": "res://tests/playtest/session_run.gd",
 }
+
+## Slow surveys, only when named.
+const EXTRA: Dictionary = {"places": "res://tests/playtest/places_run.gd"}
 
 var _elapsed: float = 0.0
 
@@ -52,10 +58,11 @@ func _run() -> void:
 	course.add_child(player)
 	driver.set("player", player)
 	await physics_frame
-	for id: String in RUNS:
+	var runs := EXTRA.merged(RUNS)
+	for id: String in runs:
 		if id in only:
 			print("playtest: ", id)
-			await load(RUNS[id]).new().run(driver, course)
+			await load(runs[id]).new().run(driver, course)
 	driver.call("check", "no errors in the log", log.errors().is_empty(), log.errors().slice(0, 3))
 	_report(driver)
 

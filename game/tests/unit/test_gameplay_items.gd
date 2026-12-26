@@ -149,3 +149,12 @@ func test_random_finds_repeat_for_the_same_day() -> bool:
 	var first := PickupManager.random_spots(tile, 3)
 	var second := PickupManager.random_spots(tile, 3)
 	return str(first) == str(second)
+
+
+func test_every_item_has_an_icon_and_a_model() -> bool:
+	for item in ItemDb.all():
+		if not ResourceLoader.exists(item.icon):
+			return _fail("no icon: %s" % item.icon)
+		if not ResourceLoader.exists(item.model):
+			return _fail("no model: %s" % item.model)
+	return true
