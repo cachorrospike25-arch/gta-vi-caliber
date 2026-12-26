@@ -175,11 +175,13 @@ class Charts:
         if chart == "any":
             return np.ones(len(p), dtype=bool)
         if chart == "side":
-            return n[:, 0] > 0.25
+            return n[:, 0] > 0.15
         if chart == "belt":
-            u = self.to_chart("belt", p)[:, 0]
+            # Lamps may wrap a little onto the wings, but not onto the bonnet.
+            u, gap = _nearest(self.plan, self.plan_arc, p[:, :2], self.plan_tree)
             out = self._plan_normal(u)
-            return (n[:, 0] * out[:, 0] + n[:, 1] * out[:, 1]) > 0.12
+            facing = n[:, 0] * out[:, 0] + n[:, 1] * out[:, 1]
+            return (facing > 0.12) | ((facing > 0.02) & (gap < 0.24))
         w = self.to_chart("spine", p)[:, 1]
         out = self._line_normal(w)
         return (n[:, 1] * out[:, 0] + n[:, 2] * out[:, 1]) > 0.25

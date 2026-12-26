@@ -227,31 +227,33 @@ def _inside_patch(car, look, chart, region):
 # --- bolt-on pieces --------------------------------------------------------------------
 
 
-def mirror(car, y, z, part="door_f", size=(0.105, 0.07, 0.075), arm=0.07, look="paint", foot="gloss_black",
-           squared=0.35, chrome=False):
+def mirror(car, y, z, part="door_f", size=(0.1, 0.06, 0.062), arm=0.045, look="paint", foot="gloss_black",
+           squared=0.45, chrome=False):
     """Door mirror: a shaped shell, the glass and a short arm."""
     from .panels import blob
 
     p = car.ch.point("side", [(y, z)])[0]
     hx, hy, hz = size
-    c = p + np.array([arm + hx, -0.01, hz * 0.55])
+    c = p + np.array([arm + hx, -0.02, hz * 0.7])
     outer = round_box(c, (hx, hy, hz), min(size) * (1.0 - squared))
-    egg = ellipsoid(c + np.array([0, -hy * 0.35, 0]), (hx * 1.12, hy * 1.5, hz * 1.15))
+    # Teardrop: the shell tapers forward and towards the tip.
+    egg = ellipsoid(c + np.array([-hx * 0.15, -hy * 0.5, 0]), (hx * 1.22, hy * 1.75, hz * 1.12))
 
     def f(x, yy, zz):
-        d = np.maximum(outer(x, yy, zz), egg(x, yy, zz))
+        lean = zz + (x - c[0]) * 0.10
+        d = np.maximum(outer(x, yy, lean), egg(x, yy, lean))
         return np.maximum(d, (c[1] - hy * 0.82) - yy)
 
     pad = 0.02
     lo, hi = c - np.array(size) - pad, c + np.array(size) + pad
-    shell = blob(f, lo, hi, 0.011, 190, "chrome" if chrome else look)
+    shell = blob(f, lo, hi, 0.0105, 190, "chrome" if chrome else look)
     glass = prism(rounded(
-        [(-hx * 0.86, -hz * 0.8), (hx * 0.84, -hz * 0.8), (hx * 0.84, hz * 0.8), (-hx * 0.86, hz * 0.8)],
-        hz * 0.4, 0.05), 0.004, "mirror")
+        [(-hx * 0.84, -hz * 0.74), (hx * 0.78, -hz * 0.7), (hx * 0.8, hz * 0.62), (-hx * 0.84, hz * 0.76)],
+        hz * 0.35, 0.05), 0.004, "mirror")
     glass.basis(np.array([[-1, 0, 0], [0, 0, -1], [0, 1, 0]]).T, c + np.array([0, -hy * 0.83, 0]))
     stem = sweep(
-        [p + (-0.02, 0.0, -0.005), p + (arm * 0.6, 0.0, 0.004), c + (-hx * 0.55, 0.0, -hz * 0.45)],
-        rect(0.05, 0.022, 0.006), foot, np.array([0, 0, 1.0]),
+        [p + (-0.02, 0.0, -0.004), p + (arm * 0.7, -0.004, 0.004), c + (-hx * 0.45, -0.006, -hz * 0.5)],
+        rect(0.055, 0.024, 0.007), foot, np.array([0, 0, 1.0]),
     )
     car.add(merge([shell, glass, stem]), part)
     car.marks.setdefault("mirror", tuple(c))
@@ -384,8 +386,11 @@ def emblem(maker, size, look="chrome"):
                 (0.98, -0.86), (0.6, -0.72), (0.1, -0.9), (-0.4, -0.72), (-0.95, -0.86)]
         shapes = [sail, wave]
     elif maker == "sargaco":  # leaf inside a hexagon outline
-        shapes = [[(-0.75, -0.1), (-0.1, -0.75), (0.75, 0.1), (0.1, 0.75)],
-                  [(0.35, 0.8), (0.95, 0.8), (0.95, 0.2)], [(-0.35, -0.8), (-0.95, -0.8), (-0.95, -0.2)]]
+        turn = np.radians(np.arange(6) * 60 + 30)
+        ring = [(0.95 * np.cos(t), 0.95 * np.sin(t)) for t in turn]
+        inner = [(0.74 * np.cos(t), 0.74 * np.sin(t)) for t in turn]
+        shapes = [[ring[i], ring[(i + 1) % 6], inner[(i + 1) % 6], inner[i]] for i in range(6)]
+        shapes.append([(0.0, -0.58), (0.3, -0.12), (0.2, 0.3), (0.0, 0.58), (-0.2, 0.3), (-0.3, -0.12)])
     elif maker == "quilha":  # a keel blade between two fins
         shapes = [[(-0.12, 0.95), (0.12, 0.95), (0.2, -0.2), (0.0, -1.0), (-0.2, -0.2)],
                   [(0.32, 0.55), (0.95, 0.85), (0.42, -0.35)], [(-0.32, 0.55), (-0.42, -0.35), (-0.95, 0.85)]]

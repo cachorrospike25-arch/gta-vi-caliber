@@ -59,6 +59,9 @@ ENTRIES = [
     ("mesh", "0A0A0B", 0.35, 0.2, 0),
     ("slats", "0A0A0B", 0.4, 0.2, 0),
     ("lining_dark", "2A2B2D", 0.92, 0.0, 0),
+    # Drawn by the trim shader: number plate text and live instruments.
+    ("plate", "D8DBDD", 0.35, 0.0, 0),
+    ("gauge", "050506", 0.25, 0.0, 10),
     # One-colour lamps of the distant models.
     ("far_front", "A9AEB4", 0.15, 0.2, 1),
     ("far_rear", "6E0B0B", 0.15, 0.0, 4),
