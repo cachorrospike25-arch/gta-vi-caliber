@@ -212,11 +212,22 @@ def wrinkles(face, sheet):
 def scalp_area(p, eye, fuzz=0.0):
     """1 behind the hairline, 0 on face, ears and neck."""
     x, y, back = np.abs(p[..., 0]), p[..., 1] - eye[1], p[..., 2] - eye[2]
-    line = 0.078 - 0.55 * np.maximum(x - 0.030, 0) - 0.9 * np.maximum(x - 0.058, 0)
+    line = 0.073 - 0.40 * np.maximum(x - 0.030, 0) - 1.1 * np.maximum(x - 0.054, 0)
     line = np.where(back < 0.052, line, -0.012 - 0.9 * np.maximum(back - 0.085, 0))
     scalp = smoothstep(-0.004, 0.006, y - line + fuzz)
     behind_ear = smoothstep(0.080, 0.092, back) * smoothstep(-0.075, -0.060, y)
     return np.maximum(scalp * (y > -0.02), behind_ear)
+
+
+def beard_area(p, eye):
+    """1 on jaw, chin and upper lip; thins out toward the cheeks."""
+    x, y, z = np.abs(p[..., 0]), p[..., 1] - eye[1], p[..., 2] - eye[2]
+    jaw = smoothstep(-0.040, -0.062, y - 0.32 * np.maximum(x - 0.045, 0))
+    jaw *= smoothstep(-0.150, -0.118, y + 0.25 * np.maximum(z - 0.03, 0))
+    side = smoothstep(0.012, 0.004, np.abs(z - 0.068)) * smoothstep(0.02, 0.0, y) * smoothstep(-0.09, -0.05, y)
+    area = np.maximum(jaw * smoothstep(0.092, 0.066, z), 0.85 * side * (x > 0.055))
+    area *= smoothstep(0.012, 0.0165, np.hypot(x / 1.25, y + 0.0665))
+    return area * (1.0 - 0.7 * blob(np.stack([x, y], -1), (0.024, -0.088), (0.007, 0.010)))
 
 
 def lip_distance(x, y):
@@ -249,15 +260,7 @@ def head_maps():
     lips = np.where(cavity, 1.0, lips)
     brows = sheet.stroke_mask(brow_strokes(face, random), 2, 0.45)
     brows = np.clip(brows * 1.5, 0, 1)
-    # Beard: jaw, chin, moustache; thins toward the cheeks.
-    jaw = smoothstep(-0.040, -0.062, y - 0.32 * np.maximum(x - 0.045, 0))
-    jaw *= smoothstep(-0.150, -0.118, y + 0.25 * np.maximum(z - ez - 0.03, 0))
-    sideburn = smoothstep(0.012, 0.004, np.abs(z - (ez + 0.068))) * smoothstep(0.02, 0.0, y) * smoothstep(-0.09, -0.05, y)
-    area = np.maximum(jaw * smoothstep(0.092, 0.066, z - ez), 0.85 * sideburn * (x > 0.055))
-    around = np.hypot(x / 1.25, (y + 0.0665))
-    area *= smoothstep(0.012, 0.0165, around)
-    area *= 1.0 - 0.7 * blob(np.stack([x, y], -1), (0.024, -0.088), (0.007, 0.010))
-    area = np.where(cavity, 0, area * (1 - lips))
+    area = np.where(cavity, 0, beard_area(p, face.eye) * (1 - lips))
     speck = noise3(p, 0.0011, 8) + 0.6 * noise3(p, 0.0007, 9)
     beard = area * np.clip(0.52 + 0.55 * speck, 0, 1)
     scalp = scalp_area(p, face.eye, 0.004 * noise3(p, 0.006, 12) + 0.002 * noise3(p, 0.002, 13))

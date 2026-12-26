@@ -47,14 +47,14 @@ def export(gender: str) -> None:
     lashes = skin.lash_mesh()
     shapes = skin_parts.HEAD_SHAPES
     surfaces = [
-        skin.surface(head, "skin", shapes),
+        skin.surface(head, "skin", shapes, skin.neck_colors(head)),
         skin.surface(eyes, "eyes", shapes, colours),
         skin.surface(lashes, "lashes", shapes),
     ]
     out.mesh("head_0", surfaces, index, shapes)
     small, _ = decimated(skin, head, HEAD_TRIANGLES, 0.6)
     shapes = skin_parts.FAR_HEAD_SHAPES
-    surfaces = [skin.surface(small, "skin", shapes), skin.surface(eyes, "eyes", shapes, colours)]
+    surfaces = [skin.surface(small, "skin", shapes, skin.neck_colors(small)), skin.surface(eyes, "eyes", shapes, colours)]
     out.mesh("head_1", surfaces, index, shapes)
     report = ["head %d/%d" % (len(head.source), len(small.source))]
     shapes = skin_parts.BODY_SHAPES[gender]
@@ -62,9 +62,9 @@ def export(gender: str) -> None:
         mesh = skin.piece(name)
         if len(mesh.triangles) > near:
             mesh, _ = decimated(skin, mesh, near)
-        out.mesh(name + "_0", [skin.surface(mesh, "skin", shapes)], index, shapes)
+        out.mesh(name + "_0", [skin.surface(mesh, "skin", shapes, skin.fabric_colors(mesh))], index, shapes)
         small, _ = decimated(skin, mesh, target)
-        out.mesh(name + "_1", [skin.surface(small, "skin", shapes)], index, shapes)
+        out.mesh(name + "_1", [skin.surface(small, "skin", shapes, skin.fabric_colors(small))], index, shapes)
         report.append("%s %d/%d" % (name, len(mesh.source), len(small.source)))
     ASSETS.mkdir(parents=True, exist_ok=True)
     size = out.save(ASSETS / f"{gender}_body.glb")

@@ -55,6 +55,7 @@ def surface_of(g, body, whole, used, triangles):
         "uv2": whole.uv[used],
         "triangles": triangles,
         "material": "cloth",
+        "coarse": True,
         "weights": weights,
         "colors": colours,
         "morphs": morphs,

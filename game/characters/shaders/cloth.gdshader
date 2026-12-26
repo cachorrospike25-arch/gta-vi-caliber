@@ -80,7 +80,11 @@ vec4 stamp(float index, vec2 p, vec2 size) {
 void fragment() {
 	vec4 detail = texture(detail_map, UV);
 	vec2 metres = vec2(UV2.x, UV2.y);
-	vec3 weave = texture(weave_map, metres * weave_tiles).rgb;
+	vec2 thread = metres * weave_tiles;
+	vec3 weave = texture(weave_map, thread).rgb;
+	// Threads thinner than a few pixels would only shimmer.
+	float footprint = max(length(dFdx(thread)), length(dFdy(thread)));
+	float weaving = weave_strength * (1.0 - smoothstep(0.008, 0.026, footprint));
 	vec3 base = color_a.rgb;
 	int kind = int(pattern.x + 0.5);
 	if (kind > 0 && parts.r < 0.5) {
@@ -96,13 +100,14 @@ void fragment() {
 		vec4 ink = stamp(pattern.w, metres - vec2(0.0, print_height + 0.02), vec2(0.30));
 		base = mix(base, ink.rgb, ink.a * 0.92);
 	}
-	float cavity = detail.b * mix(1.0, weave.b * 0.6 + 0.55, weave_strength);
+	// 0.8 is neutral: worn places are brighter.
+	float cavity = detail.b * 1.25 * mix(1.0, weave.b * 0.6 + 0.55, weaving);
 	// Worn cloth fades on the folds and collects dirt in the cavities.
 	base = mix(base, base * 1.25 + 0.02, layer.z * smoothstep(0.86, 1.0, detail.b) * 0.5);
 	base *= mix(1.0, 0.70, layer.w);
 	float facing = FRONT_FACING ? 1.0 : 0.45;
 	ALBEDO = base * cavity * facing;
-	vec2 slope = (detail.rg * 2.0 - 1.0) + (weave.rg * 2.0 - 1.0) * weave_strength;
+	vec2 slope = (detail.rg * 2.0 - 1.0) + (weave.rg * 2.0 - 1.0) * weaving;
 	NORMAL_MAP = vec3(slope * 0.5 + 0.5, 1.0);
 	NORMAL_MAP_DEPTH = 1.0;
 	ROUGHNESS = mix(roughness, 0.35, layer.w * 0.8);

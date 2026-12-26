@@ -10,7 +10,7 @@ from regions import smoothstep
 FRONTS, BACKS = ("front.L", "front.R"), ("back.L", "back.R")
 
 
-def trouser_shell(g, waist=0.096, length=1.96, knee=0.012, ankle=0.018, hang=2.0):
+def trouser_shell(g, waist=0.096, length=1.96, knee=0.012, ankle=0.018, hang=2.0, straight=0.12):
     hip = g.pivots["thigh.L"][1]
     g.top_edge(hip + waist)
     g.cuffs(length)
@@ -20,6 +20,18 @@ def trouser_shell(g, waist=0.096, length=1.96, knee=0.012, ankle=0.018, hang=2.0
     clearance = clearance + (ankle - knee) * smoothstep(1.0, 1.95, leg)
     pull = np.where(g.height > hip + waist - 0.035, 0.5, 0.0)
     g.tailor(clearance, hang=hang, pull=pull)
+    if straight is not None:
+        for sign, side in ((-1, ".L"), (1, ".R")):
+            knee_at, foot_at = g.pivots["shin" + side], g.pivots["foot" + side]
+            top_at = g.pivots["thigh" + side]
+
+            def axis(p, a=top_at, b=knee_at, c=foot_at):
+                """Centre line of the leg at the height of each point."""
+                high = [c[1], b[1], a[1]]
+                return np.stack([np.interp(p[:, 1], high, [q[i] for q in (c, b, a)]) for i in range(3)], axis=1)
+
+            where = (g.shaped[:, 0] * sign > 0) & (g.shaped[:, 1] < top_at[1] - 0.09)
+            g.fall(where, axis, straight, reach=0.10)
 
 
 def waistband(c, g, waist, width=0.038, loops=True, fly=True):
@@ -82,7 +94,7 @@ def leg_folds(c, g, amount=1.0, seed=0):
 def jeans(gender, name="jeans"):
     g = Garment(name, gender)
     slim = gender == "female"
-    trouser_shell(g, 0.096, 1.96, 0.006 if slim else 0.013, 0.008 if slim else 0.020, 1.0 if slim else 2.0)
+    trouser_shell(g, 0.096, 1.96, 0.006 if slim else 0.013, 0.008 if slim else 0.020, 1.0 if slim else 2.0, None if slim else 0.10)
     g.unfold()
     g.finish()
     hip = g.pivots["thigh.L"][1]
@@ -96,11 +108,11 @@ def jeans(gender, name="jeans"):
     c.line(BACKS, (0.0, top - 0.045), (0.17, top - 0.012), 0.003)
     c.hem(lambda p: p[1] < 0.3, 0.018)
     leg_folds(c, g, 0.8 if slim else 1.0)
-    # Worn thighs and seat take a little of the lighter trim colour.
+    # Worn thighs, knees and seat are lighter.
     thigh = np.exp(-(((c.v - hip + 0.17) / 0.12) ** 2)) * np.exp(-(((np.abs(c.u) - 0.10) / 0.045) ** 2))
     knee = np.exp(-(((c.v - g.pivots["shin.L"][1]) / 0.07) ** 2)) * np.exp(-(((np.abs(c.u) - 0.15) / 0.05) ** 2))
-    c.trim = np.maximum(c.trim, 0.30 * (thigh + 0.7 * knee) * c.on(*FRONTS))
-    c.trim = np.maximum(c.trim, 0.22 * thigh * c.on(*BACKS))
+    c.shade = c.shade + 0.20 * (thigh + 0.7 * knee) * c.on(*FRONTS)
+    c.shade = c.shade + 0.13 * thigh * c.on(*BACKS)
     return g, c
 
 

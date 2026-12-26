@@ -18,6 +18,19 @@ def loose_clearance(g, chest=0.009, waist=0.019, sleeve=0.010, layer=TOPS):
     return np.maximum(clearance, layer * smoothstep(hip + 0.14, hip + 0.09, g.height))
 
 
+def drop(g, slope=None, amount=1.0):
+    """Untucked tops fall straight from chest, bust and shoulder blades."""
+    if slope is None:
+        slope = 0.10 if g.gender == "male" else 0.30
+    chest = g.pivots["chest"]
+
+    def axis(p):
+        return np.stack([np.zeros(len(p)), p[:, 1], np.full(len(p), chest[2] - 0.005)], axis=1)
+
+    where = (g.arm_share < 0.15) & (g.shaped[:, 1] < g.pivots["upperarm.L"][1] - 0.10)
+    g.fall(where, axis, slope, amount, reach=0.08)
+
+
 def held_shoulders(g):
     return np.where(g.height > g.pivots["neck"][1] - 0.05, 0.2, 0.0)
 
@@ -35,6 +48,7 @@ def tshirt(gender, name="tshirt"):
         g.hem(hip + 0.005)
     base.top_panels(g)
     g.tailor(loose_clearance(g), hang=3.0, pull=held_shoulders(g))
+    drop(g)
     g.unfold()
     g.finish()
     c = Canvas(g)
