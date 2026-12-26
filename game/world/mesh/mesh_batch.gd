@@ -7,9 +7,7 @@ extends RefCounted
 ## Corner order is counter-clockwise seen from the front (a, b, c, d). The
 ## "pen" fields (color, code_*) apply to everything added after they are set.
 
-const FORMAT: int = (
-	(Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-)
+const FORMAT: int = Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
 static var _pattern: PackedInt32Array = PackedInt32Array()
 static var _pattern_mutex: Mutex = Mutex.new()

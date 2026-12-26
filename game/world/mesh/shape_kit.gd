@@ -147,9 +147,7 @@ static func beam(
 	_face(batch, from + s + t, to + s + t, to - s + t, from - s + t, top, 0.0, length, width)
 	_face(batch, from - s - t, to - s - t, to + s - t, from + s - t, -top, 0.0, length, width)
 	if caps:
-		_face(
-			batch, to + s - t, to - s - t, to - s + t, to + s + t, along, 0.0, width, height
-		)
+		_face(batch, to + s - t, to - s - t, to - s + t, to + s + t, along, 0.0, width, height)
 		_face(
 			batch,
 			from - s - t,
@@ -283,7 +281,9 @@ static func tube(
 
 
 ## Convex polygon (XZ of the frame) facing up at height y.
-static func polygon(batch: MeshBatch, xf: Transform3D, points: PackedVector2Array, y: float) -> void:
+static func polygon(
+	batch: MeshBatch, xf: Transform3D, points: PackedVector2Array, y: float
+) -> void:
 	# Points run clockwise seen from above in x/z, i.e. counter-clockwise for
 	# a viewer looking down with z toward them.
 	var i := 1

@@ -143,9 +143,7 @@ static func parapet(
 
 
 static func deck(batch: MeshBatch, xf: Transform3D, size: Vector2, y: float = 0.0) -> void:
-	ShapeKit.floor_rect(
-		batch, xf, -size.x * 0.5, size.x * 0.5, -size.y * 0.5, size.y * 0.5, y
-	)
+	ShapeKit.floor_rect(batch, xf, -size.x * 0.5, size.x * 0.5, -size.y * 0.5, size.y * 0.5, y)
 
 
 ## Sloped slab: top face plus eave and side edges and the soffit.
