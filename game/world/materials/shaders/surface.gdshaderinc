@@ -14,7 +14,7 @@ varying flat ivec4 code;
 
 #ifdef INSTANCED
 uniform vec3 view_pos;
-instance uniform vec2 lod_range = vec2(0.0, 100000.0);
+uniform vec4 lod_range = vec4(-2.0, -1.0, 1000000.0, 1000001.0);
 #endif
 #ifdef SIGNAL
 uniform float signal_time = 0.0;
@@ -34,7 +34,7 @@ void vertex() {
 	vec3 up_normal = NORMAL;
 #ifdef INSTANCED
 	float gap = distance(MODEL_MATRIX[3].xyz, view_pos);
-	float keep = step(lod_range.x, gap) * step(gap, lod_range.y);
+	float keep = step(lod_range.y, gap) * step(gap, lod_range.w);
 	VERTEX *= keep;
 	up_normal = mat3(MODEL_MATRIX) * NORMAL;
 #endif

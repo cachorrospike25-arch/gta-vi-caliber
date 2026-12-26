@@ -22,6 +22,8 @@ static func build(tile: Vector2i, level: BuildSink.Level) -> TileOutput:
 	RoadwayBuilder.build(tile, sink)
 	for lot in plan.lots:
 		Buildings.build(lot, sink)
+	StreetLife.build(plan, sink)
+	JunctionKit.build(tile, sink)
 	output.take(sink)
 	output.cost_ms = (Time.get_ticks_usec() - began) / 1000.0
 	return output
