@@ -49,7 +49,12 @@ def wells(car, depth=0.34, look="under"):
     for axle in b.axles:
         r = b.arch_r + 0.012
         y, z = axle + r * np.cos(t), b.arch_z + r * np.sin(t)
-        out = b.side(y, np.maximum(z, 0.2)) - 0.018
+        # Stop at the underside, so the housing does not hang below it.
+        z = np.maximum(z, b.floor(b.s(y)) + 0.012)
+        # The real outer surface, so the housing never pokes through a wing.
+        out = car.ch.point("side", np.stack([y, z], axis=1))[:, 0]
+        good = ~np.isnan(out)
+        out = np.interp(np.arange(len(out)), np.where(good)[0], out[good]) - 0.02
         inner = np.full_like(out, b.side(np.array(axle), np.array(b.arch_z)) - depth)
         v = [(o, yy, zz) for o, yy, zz in zip(out, y, z)]
         v += [(i, yy, zz) for i, yy, zz in zip(inner, y, z)]

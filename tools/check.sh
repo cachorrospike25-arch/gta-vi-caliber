@@ -52,6 +52,10 @@ gdlint "${GD_DIRS[@]}"
 step "headless import"
 "$GODOT_BIN" --headless --path game --import
 
+# --- 3b. compile every script, scene and shader ------------------------------
+step "compile test"
+"$GODOT_BIN" --headless --path game --script res://tests/compile_test.gd
+
 # --- 4. smoke test (main scene boots, player rig present) --------------------
 step "smoke test"
 "$GODOT_BIN" --headless --path game --script res://tests/smoke_test.gd
@@ -63,5 +67,9 @@ step "unit tests"
 # --- 6. session test (real boot: new game, save, continue) --------------------
 step "session test"
 "$GODOT_BIN" --headless --path game --script res://tests/session_test.gd
+
+# --- 7. gameplay playtest (simulated input, fixed time step) ------------------
+step "gameplay playtest"
+"$GODOT_BIN" --headless --fixed-fps 60 --audio-driver Dummy --path game --script res://tests/gameplay_playtest.gd
 
 printf '\nAll checks passed ✔\n'

@@ -6,9 +6,11 @@ extends SceneTree
 const TIMEOUT: float = 120.0
 
 var _elapsed: float = 0.0
+var _log: TestErrorLog
 
 
 func _initialize() -> void:
+	_log = TestErrorLog.start()
 	_run.call_deferred()
 
 
@@ -48,6 +50,9 @@ func _run() -> void:
 		return
 	main.call("end_session")
 	await process_frame
+	if not _log.errors().is_empty():
+		_fail("%d errors in the log, first: %s" % [_log.errors().size(), _log.errors()[0]])
+		return
 	print("session test: OK (%.1f s)" % _elapsed)
 	quit(0)
 

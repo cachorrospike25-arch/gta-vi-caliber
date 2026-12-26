@@ -48,9 +48,13 @@ jobs:
           chmod +x ~/godot-bin/godot
       - name: Headless import
         run: ~/godot-bin/godot --headless --path game --import
+      - name: Compile test
+        run: ~/godot-bin/godot --headless --path game --script res://tests/compile_test.gd
       - name: Smoke test
         run: ~/godot-bin/godot --headless --path game --script res://tests/smoke_test.gd
       - name: Unit tests
         run: ~/godot-bin/godot --headless --path game --script res://tests/run_tests.gd
       - name: Session test
         run: ~/godot-bin/godot --headless --path game --script res://tests/session_test.gd
+      - name: Gameplay playtest
+        run: ~/godot-bin/godot --headless --fixed-fps 60 --audio-driver Dummy --path game --script res://tests/gameplay_playtest.gd

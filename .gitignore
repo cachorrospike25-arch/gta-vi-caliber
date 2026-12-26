@@ -3,6 +3,9 @@ game/.godot/
 game/*.translation
 game/export_presets.cfg
 
+# Exported builds (tools/export.sh)
+/build/
+
 # Built native libraries (artifacts only — never committed)
 game/bin/*.so
 game/bin/*.dylib

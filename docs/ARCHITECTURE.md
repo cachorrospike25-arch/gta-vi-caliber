@@ -1,109 +1,112 @@
-# Architecture
+# Arquitetura
 
-## The two-layer model
+Como o código de **Maré de Ferro** está organizado e por quê. Os nomes e
+assinaturas que um módulo pode usar do outro estão em
+[CONTRACTS.md](CONTRACTS.md); o detalhe de cada módulo está em
+[modules/](modules/).
+
+## Camadas
 
 ```
-┌────────────────────────────────────────────────────────┐
-│  game/        Godot 4.6 project — GDScript, scenes,    │
-│               assets, UI, missions, tests              │
-│               → 90% of contributions happen here       │
-├────────────────────────────────────────────────────────┤
-│  engine/      C++ GDExtension modules — streaming,     │
-│               crowds, ocean, impostors                 │
-│               → compiled into game/bin/*.{so,dylib,…}  │
-├────────────────────────────────────────────────────────┤
-│  Godot 4.6    Stock upstream editor/runtime.           │
-│               Never forked. Never patched casually.    │
-└────────────────────────────────────────────────────────┘
+game/     projeto Godot 4.6 em GDScript tipado: tudo que o jogador vê e usa
+tools/    geradores (modelos, texturas, sons, ícones), verificação e exportação
+engine/   módulos C++ opcionais (GDExtension); o jogo não precisa de nenhum
+docs/     este diretório
 ```
 
-We "enhance Godot into the engine this game needs" through **GDExtension**,
-not a fork. The game always opens in a stock Godot editor; native modules are
-optional accelerators that the game detects and uses when present.
+O motor é o Godot oficial, sem modificações. Um sistema só vira C++ se já
+existir em GDScript, se um perfil medido mostrar que ele estoura o orçamento e
+se a fronteira for pequena e estável.
 
-### The golden rule for native code
+## Módulos
 
-A system earns a C++ module in `engine/` only when **all three** hold:
+Cada pasta de `game/` é um módulo com um responsável. Ninguém edita a pasta do
+outro; o que falta se pede pelo contrato.
 
-1. A working GDScript implementation exists (or is provably impossible).
-2. A captured profile (checked into `docs/profiles/`) shows it blowing the
-   frame budget — not a hunch, a flame graph.
-3. The module boundary is a narrow, stable API (Godot classes in, signals and
-   typed data out) so the game layer never needs to know C++ exists.
-
-Anything generically useful (a better streaming primitive, an impostor baker)
-gets offered upstream to Godot. If core engine patches ever become
-unavoidable, they live in `engine/patches/` as rebased patch files with an
-upstream PR link each — see [VISION.md](VISION.md).
-
-## game/ layout
-
-| Path | Contents | Rules |
+| Pasta | O que faz | Porta de entrada |
 | --- | --- | --- |
-| `scenes/world/` | Sandbox, city tiles, environment scenes | One scene = one streamable concept |
-| `scenes/player/` | Player rig | Player logic talks to world via signals/groups only |
-| `scenes/ui/` | HUD, menus, map | No game logic — UI observes, emits |
-| `scripts/` | GDScript, mirroring `scenes/` (`scripts/player/`, …) | Typed GDScript, tabs, `snake_case` |
-| `assets/` | Binary assets via LFS, by category: `characters/`, `buildings/`, `vehicles/`, `props/`, `environment/`, `ui/`, `audio/`, plus shared `materials/` & `textures/` | Provenance ledger in [ASSETS.md](ASSETS.md) |
-| `addons/` | Vendored third-party plugins | Never hand-edit; replace wholesale on upgrade |
-| `bin/` | Compiled `engine/` libraries + `.gdextension` manifests | Build artifacts, gitignored |
-| `tests/unit/` | Unit tests (`test_*.gd`) | Run by `tools/check.sh` |
-| `tests/smoke_test.gd` | Headless boot test | Loads main scene, asserts player exists |
+| `systems/` | sinais globais, relógio, estado, salvamento, configurações, sessão | `Events` `Clock` `Game` `SaveSystem` `Settings` `Main` |
+| `world/` | mapa-mestre, terreno, ruas, prédios, interiores, streaming | `MapLayout` `RoadGraph` `PoiCatalog` `WorldStreamer` |
+| `environment/` | céu, sol, clima, água, efeitos | `Weather` `EnvironmentRig` `Effects` `WaterSurface` |
+| `characters/` | corpos, roupas, animação, jogador, câmera | `CharacterFactory` `CharacterRig` `Player` |
+| `npcs/` | rotinas, reações, população | `Npc` `PopulationManager` |
+| `vehicles/` | modelos, física, dano, tráfego | `VehicleCatalog` `VehicleFactory` `TrafficManager` |
+| `weapons/` | equipamentos fictícios e combate | `Hitscan` `NpcCombat` |
+| `inventory/` | itens, atalhos, coleta | `Inventory` `ItemDb` |
+| `missions/` | campanha, secundárias, eventos, diálogos | `Missions` |
+| `police/` | nível de procurado, patrulhas, buscas | `Police` `PoliceDirector` |
+| `economy/` | dinheiro, lojas, imóveis, garagem | `Economy` `Garage` |
+| `interface/` | menus, HUD, mapa, celular, lojas | `InterfaceRoot` |
+| `audio/` | sons, música, rádio, ambiência | `Sound` `AudioRig` |
+| `dev/` | ferramentas de desenvolvimento, fora da versão exportada | `capture` `probe` |
+| `tests/` | testes automáticos, fora da versão exportada | `run_tests.gd` |
 
-### Conventions that keep 100 contributors from colliding
+## Como os módulos conversam
 
-- **Composition over inheritance.** Scenes compose nodes; deep script
-  inheritance trees are rejected in review.
-- **Signals up, calls down.** A child never reaches up the tree; it emits.
-- **Autoloads are rare.** Only true global services (e.g. a future
-  `GameClock`, `SaveManager`). Each new autoload needs maintainer sign-off.
-- **Logic extracted, scenes thin.** Anything testable lives in a plain class
-  with static functions or a `RefCounted` (see
-  `scripts/player/player_motion.gd`) so unit tests run headless without
-  instantiating scenes.
-- **One PR, one concern.** Mixed refactor+feature PRs get split.
+- **`Events`** leva avisos ("um crime foi visto", "o jogador entrou no carro").
+  Quem emite não sabe quem ouve.
+- **`Game`** guarda referências da sessão (jogador, mundo, ambiente) e fatos da
+  história (`Game.flag`). Fora de uma sessão elas são nulas.
+- **Chamadas diretas** só para a API pública do contrato.
+- **Grupos** para achar coisas no mundo: `player`, `damageable`, `poi_slots`...
+- Nunca caminhos de nó entre módulos: o mundo é carregado e descartado o tempo
+  todo, então o nó pode não existir.
 
-## engine/ layout
+## Inicialização
 
-| Path | Contents |
+Os autoloads sobem nesta ordem: `Events`, `Settings`, `SaveSystem`, `Clock`,
+`Game`, `Weather`, `Sound`, `Inventory`, `Economy`, `Garage`, `Police`,
+`Missions`. Depois `Main` mostra o menu. Ao iniciar ou continuar, `Main` cria a
+sessão nesta ordem: mundo, ambiente, jogador, carga do salvamento, espera do
+chão pronto, população, tráfego, polícia, áudio e regiões. Voltar ao menu
+descarta a sessão inteira.
+
+## Mundo
+
+`MapLayout` é a única fonte da verdade sobre a ilha: altura do terreno, costa,
+regiões, água. `RoadGraph` descreve as ruas e `PoiCatalog` os lugares. Terreno,
+tráfego, pedestres, polícia, missões, mapa e minimapa leem dali, por isso
+concordam entre si sem se conhecerem.
+
+O mapa tem 8192 × 8192 m, dividido em blocos de 128 m gerados por sementes
+fixas: o mesmo bloco nasce igual em toda partida. Só os blocos próximos
+existem de verdade; os distantes viram silhuetas baratas.
+
+## Salvamento
+
+Cada módulo registra uma chave em `SaveSystem` com `save_data()` e
+`load_data()`. O arquivo é gravado em um temporário e renomeado, leva um
+SHA-256 e mantém a cópia anterior: um salvamento cortado no meio não perde o
+progresso.
+
+## Física
+
+As camadas têm nome no projeto e constantes em `Layers`. Todo alvo de dano está
+no grupo `damageable` e tem `apply_damage(amount, info)`. A física é a Jolt.
+
+## Testes
+
+| Arquivo | O que prova |
 | --- | --- |
-| `SConstruct` | godot-cpp SCons build (all platforms) |
-| `godot-cpp/` | Submodule, pinned to the engine version in CI |
-| `src/<module>/` | One directory per module |
-| `src/register_types.{h,cpp}` | Extension entry point |
+| `tests/unit/test_*.gd` | regras puras: mapa, economia, inventário, salvamento... |
+| `tests/compile_test.gd` | todo script, cena e shader compila, mesmo o que ninguém usa ainda |
+| `tests/smoke_test.gd` | as cenas principais abrem |
+| `tests/session_test.gd` | novo jogo, ficar de pé, salvar, sair, continuar |
+| `tests/gameplay_playtest.gd` | joga com entrada simulada: andar, nadar, dirigir, itens, combate, cair e voltar |
+| `tools/export.sh` | o jogo exportado também chega a uma sessão |
+| `dev/probe.tscn` | custo por quadro viajando rápido por seis regiões |
 
-Build output lands in `game/bin/` next to its `.gdextension` manifest. The
-game must **degrade gracefully** when a native module is absent — feature
-flags via `ClassDB.class_exists()`, with a GDScript fallback or a clear
-on-screen notice in debug builds. CI builds the game without native modules,
-so this rule is enforced by construction.
+`tools/check.sh` roda formato, lint, importação e os cinco primeiros. Um erro
+de script no log reprova o teste mesmo que o resultado final esteja certo.
 
-## Streaming design direction (M3 — the first big engine system)
+## Orçamento de desempenho (1080p, placa intermediária)
 
-Decided early because everything in `scenes/world/` must be authored to fit:
-
-- World space is a grid of **tiles** (target 128 m), each a self-contained
-  scene with its own LODs, occluders, and navmesh chunk.
-- The streamer keeps a **ring of residency** around the camera, prioritized
-  by velocity direction; loads happen on worker threads, instancing is
-  time-sliced on the main thread.
-- Distant tiles collapse to **baked impostors** (the M3 impostor baker).
-- A **floating origin** shifts the world when the player passes ~8 km from
-  origin so physics never sees big floats.
-
-Authoring implication today: keep every world scene self-contained — no
-cross-scene node references, communicate via groups and signals.
-
-## Performance budget (1080p, mid-range GPU = RTX 3060 class)
-
-| System | Budget |
+| Item | Limite |
 | --- | --- |
-| Frame total | 16.6 ms (60 FPS) |
-| Rendering | ≤ 10 ms |
-| Physics + traffic + crowds | ≤ 3 ms |
-| GDScript gameplay | ≤ 1.5 ms |
-| Streaming (main-thread share) | ≤ 1 ms |
-| Headroom | ~1 ms |
+| Quadro inteiro | 16,6 ms (60 quadros/s) |
+| Renderização | 10 ms |
+| Física, tráfego e população | 3 ms |
+| Scripts | 1,5 ms |
+| Streaming na thread principal | 1 ms em média |
 
-PRs that regress a captured benchmark need either a fix or an argued budget
-change in review.
+Os números de renderização só podem ser confirmados em uma placa de vídeo real.

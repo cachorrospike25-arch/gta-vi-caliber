@@ -126,7 +126,7 @@ class Glb:
             attributes = {
                 "POSITION": self.accessor(surface["points"], "VEC3", target=34962, bounds=True),
                 "NORMAL": self.accessor(surface["normals"], "VEC3", target=34962),
-                "TEXCOORD_0": self.accessor(surface["uvs"], "VEC2", target=34962),
+                "TEXCOORD_0": self.accessor(flipped(surface["uvs"]), "VEC2", target=34962),
             }
             if surface.get("tangents") is not None:
                 attributes["TANGENT"] = self.accessor(surface["tangents"], "VEC4", target=34962)
@@ -139,8 +139,10 @@ class Glb:
                 )
             if surface.get("weights") is not None:
                 joints, values = top_influences(surface["weights"])
-                attributes["JOINTS_0"] = self.accessor(joints, "VEC4", USHORT, target=34962)
-                attributes["WEIGHTS_0"] = self.accessor(values, "VEC4", target=34962)
+                attributes["JOINTS_0"] = self.accessor(joints, "VEC4", UBYTE, target=34962)
+                attributes["WEIGHTS_0"] = self.accessor(
+                    np.round(values * 65535), "VEC4", USHORT, target=34962, normalized=True
+                )
             triangles = np.asarray(surface["triangles"]).reshape(-1)
             component = USHORT if count < 65535 else UINT
             primitive = {
@@ -201,6 +203,13 @@ class Glb:
             handle.write(struct.pack("<II", len(text), 0x4E4F534A) + text)
             handle.write(struct.pack("<II", len(self.blob), 0x004E4942) + bytes(self.blob))
         return total
+
+
+def flipped(uvs):
+    """Texture rows start at the top in glTF; the tools use v up."""
+    result = np.array(uvs, dtype=float)
+    result[:, 1] = 1.0 - result[:, 1]
+    return result
 
 
 def top_influences(weights, count=4):

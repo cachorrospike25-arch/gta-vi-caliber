@@ -10,11 +10,11 @@ Thanks for being here. This project only works because people like you show up.
 brew install --cask godot          # Godot 4.6+ (or download from godotengine.org)
 brew install git-lfs && git lfs install
 pipx install "gdtoolkit==4.*"      # gdformat + gdlint (only needed for code PRs)
-git clone https://github.com/duolahypercho/gta-vi-caliber.git
+git clone https://github.com/cachorrospike25-arch/gta-vi-caliber.git
 ```
 
-Open `game/` in the Godot editor and press F5. If the sandbox runs, your setup
-works. Full details (including C++ engine work): [docs/BUILDING.md](docs/BUILDING.md).
+Open `game/` in the Godot editor and press F5. If the main menu appears, your
+setup works. Full details (including C++ engine work): [docs/BUILDING.md](docs/BUILDING.md).
 
 ## Finding work
 
@@ -28,8 +28,8 @@ works. Full details (including C++ engine work): [docs/BUILDING.md](docs/BUILDIN
 
 1. Fork, branch from `main` (`feat/vehicle-suspension`, `fix/camera-jitter`, …).
 2. Make your change. Keep PRs scoped to **one thing**.
-3. Run `tools/check.sh` — it mirrors CI exactly (format, lint, headless import,
-   scene smoke test, unit tests). Green locally means green in CI.
+3. Run `tools/check.sh`: it mirrors CI exactly (format, lint, headless import,
+   compile, smoke, unit and session tests). Green locally means green in CI.
 4. Open the PR; the template walks you through the checklist.
 
 ### Code style (GDScript)
@@ -38,7 +38,8 @@ works. Full details (including C++ engine work): [docs/BUILDING.md](docs/BUILDIN
 - Tabs for indentation (Godot default), `snake_case` files/dirs, `PascalCase` for `class_name`.
 - Signals up, calls down: children emit signals, parents call methods.
 - Autoloads only for true global services.
-- Logic that can be tested gets a [gdUnit4](https://github.com/MikeSchulze/gdUnit4) test in `game/tests/`.
+- Logic that can be tested gets a `test_*.gd` in `game/tests/unit/`.
+- Edit only the module you own; use the others through `docs/CONTRACTS.md`.
 - Don't edit `game/addons/**` — addons are vendored; upgrades replace the whole folder.
 
 ### C++ (engine modules)
