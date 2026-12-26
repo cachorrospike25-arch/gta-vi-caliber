@@ -1,5 +1,5 @@
 class_name LootContainer
-extends UsableArea
+extends Interactable
 ## A box that can be opened: crate, toolbox, cooler or strongbox. What does
 ## not fit in the bag is left lying in front of it.
 
