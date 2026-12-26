@@ -125,7 +125,11 @@ void fragment() {
 
 	// --- wall ---
 	vec2 wall_uv = vec2(metres.x + seed * 0.37, -metres.y) / WALL_METRES[id];
-	vec3 wall = texture(wall_albedo, vec3(wall_uv, layer)).rgb * paint;
+	vec3 wall = texture(wall_albedo, vec3(wall_uv, layer)).rgb;
+	if (id == 1) {
+		wall = mix(vec3(dot(wall, vec3(0.34))) + 0.12, wall, 0.45); // softer stains
+	}
+	wall *= paint;
 	vec2 big = vec2(metres.x + seed * 7.0, metres.y);
 	float clouds = texture(noise_tex, big * 0.021).r;
 	float streak = texture(noise_tex, vec2(big.x * 0.11, big.y * 0.018)).b;

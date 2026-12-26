@@ -99,16 +99,16 @@ const COOL_WALLS: Array[Color] = [
 	Color("#8895A8"),
 ]
 const VIVID_WALLS: Array[Color] = [
-	Color("#D9623F"),
-	Color("#E2A33B"),
-	Color("#3FA7A0"),
-	Color("#4F7FA8"),
-	Color("#C8536A"),
-	Color("#7FAE5A"),
-	Color("#E9D27A"),
-	Color("#8A6FA8"),
+	Color("#D08468"),
+	Color("#E0BE7C"),
+	Color("#7FB4AC"),
+	Color("#8AA5BD"),
+	Color("#CB8C93"),
+	Color("#A5BA8E"),
+	Color("#EBDDA6"),
+	Color("#A99BB8"),
 	Color("#EFE6D2"),
-	Color("#D98C5F"),
+	Color("#DBAE8C"),
 ]
 const AWNINGS: Array[Color] = [
 	Color("#B5532A"),
