@@ -1,56 +1,332 @@
 class_name OrbitCamera
 extends Node3D
-## Mouse-look camera rig: this node yaws, the SpringArm child pitches.
+## The camera on foot: over the shoulder, first person, and through lenses.
 ##
-## The SpringArm keeps the camera from clipping through world geometry
-## (its collision mask excludes the player's layer).
+## It floats free of the body (top_level) and follows its smoothed position.
+## Modes are data; everything blends. Vehicles bring their own cameras and
+## this one resumes through make_current().
 
-const PITCH_MIN: float = -1.2
-const PITCH_MAX: float = 0.5
+## side/height/distance in metres, fov is added to the user's setting, lag is
+## how fast the pivot catches up (higher = stiffer).
+const MODES: Dictionary = {
+	&"normal": {"distance": 3.3, "side": 0.42, "height": 1.54, "fov": 0.0, "lag": 16.0},
+	&"sprint": {"distance": 3.8, "side": 0.34, "height": 1.5, "fov": 8.0, "lag": 11.0},
+	&"crouch": {"distance": 2.8, "side": 0.48, "height": 1.08, "fov": -1.0, "lag": 16.0},
+	&"aim": {"distance": 1.5, "side": 0.5, "height": 1.56, "fov": 0.0, "lag": 60.0},
+	&"aim_low": {"distance": 1.45, "side": 0.5, "height": 1.06, "fov": 0.0, "lag": 60.0},
+	&"air": {"distance": 3.8, "side": 0.36, "height": 1.5, "fov": 3.0, "lag": 12.0},
+	&"swim": {"distance": 4.0, "side": 0.2, "height": 1.62, "fov": 0.0, "lag": 8.0},
+	&"dive": {"distance": 3.6, "side": 0.0, "height": 0.9, "fov": 2.0, "lag": 7.0},
+	&"glide": {"distance": 7.5, "side": 0.0, "height": 2.4, "fov": 6.0, "lag": 7.0},
+	&"downed": {"distance": 4.4, "side": 0.0, "height": 0.75, "fov": -4.0, "lag": 6.0},
+	&"fight": {"distance": 3.0, "side": 0.3, "height": 1.5, "fov": 2.0, "lag": 14.0},
+}
+const PITCH_MIN: float = -1.35
+const PITCH_MAX: float = 1.2
+const MOUSE_RADIANS: float = 0.0024
+const STICK_RATE: Vector2 = Vector2(3.1, 2.1)
+const STICK_BOOST: float = 2.0
+const STICK_DEAD_ZONE: float = 0.14
+const PROBE_RADIUS: float = 0.18
+const BLEND: float = 9.0
+const SHAKE_DECAY: float = 1.7
+const SHAKE_ANGLES: Vector3 = Vector3(0.07, 0.06, 0.09)
+const RECOIL_RETURN: float = 7.5
 
-@export var sensitivity: float = 0.003
-## Over-the-shoulder framing: the arm pivot sits slightly right of the spine.
-@export var shoulder_offset: Vector3 = Vector3(0.55, 0.0, 0.0)
-@export var base_fov: float = 75.0
-## Extra FOV blended in at full sprint speed for a sense of acceleration.
-@export var sprint_fov_kick: float = 9.0
-@export var fov_smoothing: float = 8.0
-## Speeds (horizontal m/s) mapping to 0% and 100% of the FOV kick — keep in
-## sync with Player.walk_speed / Player.sprint_speed.
-@export var fov_walk_speed: float = 5.0
-@export var fov_sprint_speed: float = 8.5
+var yaw: float = 0.0
+var pitch: float = -0.12
+## +1 looks over the right shoulder, -1 over the left.
+var shoulder: float = 1.0
+var first_person: bool = false
+## True after the last look input came from a gamepad.
+var using_pad: bool = false
 
-@onready var _arm: SpringArm3D = $SpringArm
-@onready var _camera: Camera3D = $SpringArm/Camera
+var _player: Player = null
+var _mode: Dictionary = MODES[&"normal"].duplicate()
+var _pivot: Vector3 = Vector3.ZERO
+var _side_blend: float = 1.0
+var _reach: float = 3.3
+var _fov: float = 75.0
+var _trauma: float = 0.0
+var _recoil: Vector2 = Vector2.ZERO
+var _recoil_goal: Vector2 = Vector2.ZERO
+var _noise: FastNoiseLite = FastNoiseLite.new()
+var _clock: float = 0.0
+var _stick_held: float = 0.0
+var _behind: bool = false
+var _eye_blend: float = 0.0
+var _probe: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+
+@onready var _camera: Camera3D = $Camera
 
 
-func _ready() -> void:
-	_arm.position = shoulder_offset
-	_camera.fov = base_fov
+func setup(player: Player) -> void:
+	_player = player
+	top_level = true
+	process_priority = 20
+	_noise.frequency = 1.0
+	var sphere := SphereShape3D.new()
+	sphere.radius = PROBE_RADIUS
+	_probe.shape = sphere
+	_probe.collision_mask = Layers.WORLD | Layers.VEHICLE
+	_probe.exclude = [player.get_rid()]
+	_camera.near = 0.06
+	_camera.far = 6000.0
+	_fov = float(Settings.value(&"fov"))
+	snap()
 
 
-## Re-activate this rig's camera (e.g. after stepping out of a vehicle).
+## Re-activates this camera (after leaving a vehicle or a cutscene).
 func make_current() -> void:
-	_camera.current = true
+	_camera.make_current()
+	snap()
 
 
-func _physics_process(delta: float) -> void:
-	var body := get_parent() as CharacterBody3D
-	if body == null:
+func look(new_yaw: float, new_pitch: float) -> void:
+	yaw = wrapf(new_yaw, -PI, PI)
+	pitch = clampf(new_pitch, PITCH_MIN, PITCH_MAX)
+
+
+## Jumps to the ideal position without smoothing (teleports).
+func snap() -> void:
+	if _player == null or not is_inside_tree():
 		return
-	var speed := Vector2(body.velocity.x, body.velocity.z).length()
-	var blend := CameraFeel.sprint_blend(speed, fov_walk_speed, fov_sprint_speed)
-	var target := CameraFeel.fov_for_blend(base_fov, sprint_fov_kick, blend)
-	_camera.fov = CameraFeel.exp_smoothed(_camera.fov, target, fov_smoothing, delta)
+	_pivot = _player.visual.smooth_position() + Vector3.UP * float(_mode["height"])
+	_reach = _mode["distance"]
+	_place(0.0)
+
+
+# --- effects -----------------------------------------------------------------
+
+
+## strength 0..1; repeated calls add up to 1.
+func shake(strength: float) -> void:
+	_trauma = clampf(_trauma + strength, 0.0, 1.0)
+
+
+## Shake that fades with distance: explosions, heavy machinery.
+func shake_at(at: Vector3, strength: float, radius: float = 40.0) -> void:
+	var gap := global_position.distance_to(at)
+	shake(strength * pow(clampf(1.0 - gap / radius, 0.0, 1.0), 1.5))
+
+
+## Weapon climb in degrees. Most of it settles back on its own.
+func kick(up: float, side: float) -> void:
+	_recoil_goal += Vector2(deg_to_rad(side), deg_to_rad(up))
+
+
+# --- queries -----------------------------------------------------------------
+
+
+func view_basis() -> Basis:
+	return Basis.from_euler(Vector3(pitch, yaw, 0.0))
+
+
+func forward() -> Vector3:
+	return -_camera.global_basis.z
+
+
+func eye() -> Vector3:
+	return _camera.global_position
+
+
+func current_fov() -> float:
+	return _camera.fov
+
+
+func camera_node() -> Camera3D:
+	return _camera
+
+
+## World point under the middle of the screen. The ray starts beside the
+## player so nothing between camera and body can catch it.
+func aim_point(reach: float, mask: int = Layers.HITTABLE) -> Dictionary:
+	var ahead := forward()
+	var skip := maxf((_player.global_position - eye()).dot(ahead), 0.0) + 0.2
+	var from := eye() + ahead * skip
+	var query := PhysicsRayQueryParameters3D.create(from, from + ahead * reach, mask)
+	query.exclude = [_player.get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return {"position": from + ahead * reach, "collider": null}
+	return hit
+
+
+# --- input -------------------------------------------------------------------
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or not _listens():
 		return
 	var motion := event as InputEventMouseMotion
 	if motion == null:
 		return
-	rotation.y -= motion.relative.x * sensitivity
-	_arm.rotation.x = clampf(
-		_arm.rotation.x - motion.relative.y * sensitivity, PITCH_MIN, PITCH_MAX
+	using_pad = false
+	var scale := MOUSE_RADIANS * float(Settings.value(&"mouse_sensitivity")) * _zoom_scale()
+	turn(-motion.screen_relative.x * scale, -motion.screen_relative.y * scale)
+
+
+## Turns the view (radians); respects the invert setting for pitch.
+func turn(by_yaw: float, by_pitch: float) -> void:
+	if Settings.value(&"invert_y"):
+		by_pitch = -by_pitch
+	yaw = wrapf(yaw + by_yaw, -PI, PI)
+	pitch = clampf(pitch + by_pitch, PITCH_MIN, PITCH_MAX)
+
+
+func _listens() -> bool:
+	return _player != null and _player.is_control_enabled() and _camera.current
+
+
+func _zoom_scale() -> float:
+	return CameraFeel.zoom_sensitivity(_camera.fov, float(Settings.value(&"fov")))
+
+
+func _read_stick(delta: float) -> void:
+	if not _listens():
+		return
+	var raw := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	var stick := CameraFeel.stick_response(raw, STICK_DEAD_ZONE, 1.9)
+	if stick.is_zero_approx():
+		_stick_held = 0.0
+		return
+	using_pad = true
+	_stick_held = _stick_held + delta if raw.length() > 0.92 else 0.0
+	var boost := 1.0 + STICK_BOOST * CameraFeel.turn_boost(_stick_held, 0.22, 0.4)
+	var rate := STICK_RATE * float(Settings.value(&"mouse_sensitivity")) * _zoom_scale()
+	var assist := _player.equipment.aim_friction()
+	turn(-stick.x * rate.x * boost * assist * delta, -stick.y * rate.y * assist * delta)
+
+
+# --- frame -------------------------------------------------------------------
+
+
+func _process(delta: float) -> void:
+	if _player == null or not _camera.current:
+		return
+	_clock += delta
+	_read_stick(delta)
+	if using_pad and _listens():
+		var pull := _player.equipment.aim_pull(delta)
+		yaw = wrapf(yaw + pull.x, -PI, PI)
+		pitch = clampf(pitch + pull.y, PITCH_MIN, PITCH_MAX)
+	_handle_buttons()
+	_blend_mode(delta)
+	_settle_recoil(delta)
+	_trauma = maxf(_trauma - SHAKE_DECAY * delta, 0.0)
+	_follow(delta)
+	_place(delta)
+
+
+func _handle_buttons() -> void:
+	var input := _player.input
+	var aiming := _player.equipment.is_aiming()
+	if input.look_behind_pressed and aiming:
+		shoulder = -shoulder
+	_behind = input.look_behind_held and not aiming
+	if input.camera_mode_pressed and _player.state.allows_equipment():
+		first_person = not first_person
+
+
+func _blend_mode(delta: float) -> void:
+	var wanted: Dictionary = MODES[_mode_id()]
+	for key: String in ["distance", "side", "height", "fov", "lag"]:
+		_mode[key] = CameraFeel.exp_smoothed(_mode[key], wanted[key], BLEND, delta)
+	_side_blend = CameraFeel.exp_smoothed(_side_blend, shoulder, 10.0, delta)
+	var eye_wanted := 1.0 if uses_eye_view() else 0.0
+	_eye_blend = move_toward(_eye_blend, eye_wanted, delta * 7.0)
+	var base := float(Settings.value(&"fov"))
+	var target := base + float(_mode["fov"])
+	var zoom := _player.equipment.zoom()
+	if zoom > 1.0:
+		target = CameraFeel.fov_for_zoom(base, zoom)
+	_fov = CameraFeel.exp_smoothed(_fov, target, 13.0, delta)
+	_camera.fov = clampf(_fov, 3.0, 120.0)
+
+
+func _mode_id() -> StringName:
+	if _player.equipment.is_aiming():
+		return &"aim_low" if _player.is_crouching() else &"aim"
+	if _player.equipment.is_fighting():
+		return &"fight"
+	return _player.state.camera_mode()
+
+
+## Eye view: first person on foot, or looking through a lens.
+func uses_eye_view() -> bool:
+	if _player.equipment.uses_lens():
+		return true
+	return first_person and _player.state.allows_equipment()
+
+
+func _settle_recoil(delta: float) -> void:
+	_recoil = _recoil.lerp(_recoil_goal, 1.0 - exp(-28.0 * delta))
+	var kept := _recoil_goal * exp(-RECOIL_RETURN * delta)
+	# A quarter of the climb stays: the player has to pull back down.
+	var stays := (_recoil_goal - kept) * 0.25
+	yaw = wrapf(yaw + stays.x, -PI, PI)
+	pitch = clampf(pitch + stays.y, PITCH_MIN, PITCH_MAX)
+	_recoil_goal = kept
+
+
+func _follow(delta: float) -> void:
+	var goal := _player.visual.smooth_position()
+	goal.y += float(_mode["height"]) + _player.body.step_offset
+	if _pivot.distance_squared_to(goal) > 36.0:
+		_pivot = goal
+	var lag: float = lerpf(_mode["lag"], 60.0, _eye_blend)
+	_pivot = CameraFeel.exp_smoothed_vector(_pivot, goal, lag, delta)
+
+
+func _place(delta: float) -> void:
+	var turned := yaw + (PI if _behind else 0.0) + _recoil.x
+	var view := Basis.from_euler(Vector3(clampf(pitch + _recoil.y, -1.5, 1.5), turned, 0.0))
+	var side: float = float(_mode["side"]) * _side_blend
+	var shoulder_goal := _pivot + view.x * side
+	var from := _sweep(_pivot, shoulder_goal)
+	var wanted: float = _mode["distance"]
+	var clear := _sweep(from, from + view.z * wanted).distance_to(from)
+	if clear < _reach or delta <= 0.0:
+		_reach = clear if delta <= 0.0 else CameraFeel.exp_smoothed(_reach, clear, 45.0, delta)
+	else:
+		_reach = CameraFeel.exp_smoothed(_reach, clear, 5.0, delta)
+	var at := from + view.z * minf(_reach, clear)
+	if _eye_blend > 0.0:
+		at = at.lerp(_eye_point(view), smoothstep(0.0, 1.0, _eye_blend))
+	_camera.global_transform = Transform3D(view * _shake_basis(), at)
+	var hidden := _eye_blend > 0.6 or at.distance_to(_pivot) < 0.5
+	_player.visual.set_shadow_only(hidden and not _player.is_in_vehicle())
+
+
+func _eye_point(view: Basis) -> Vector3:
+	var height := _player.body.height() - 0.16
+	var feet := _player.visual.smooth_position()
+	return feet + Vector3.UP * (height + _player.body.step_offset) - view.z * 0.1
+
+
+func _shake_basis() -> Basis:
+	if _trauma <= 0.0:
+		return Basis.IDENTITY
+	var amount := CameraFeel.shake_amount(_trauma)
+	var t := _clock * 21.0
+	return Basis.from_euler(
+		(
+			Vector3(
+				_noise.get_noise_2d(t, 0.0) * SHAKE_ANGLES.x,
+				_noise.get_noise_2d(t, 40.0) * SHAKE_ANGLES.y,
+				_noise.get_noise_2d(t, 80.0) * SHAKE_ANGLES.z
+			)
+			* amount
+			* 2.2
+		)
 	)
+
+
+## Furthest point a small ball can travel from `from` toward `to`.
+func _sweep(from: Vector3, to: Vector3) -> Vector3:
+	if from.is_equal_approx(to):
+		return from
+	_probe.transform = Transform3D(Basis.IDENTITY, from)
+	_probe.motion = to - from
+	var result := get_world_3d().direct_space_state.cast_motion(_probe)
+	return from + (to - from) * (result[0] if result.size() > 0 else 1.0)
