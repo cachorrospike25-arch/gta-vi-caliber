@@ -8,7 +8,7 @@ const HAND_MODEL: String = "res://weapons/models/hand.glb"
 const SIZE: float = 0.42
 const HIP: Dictionary = {
 	&"one_hand": Vector3(0.2, -0.2, -0.5),
-	&"two_hand": Vector3(0.17, -0.22, -0.4),
+	&"two_hand": Vector3(0.15, -0.2, -0.32),
 	&"melee": Vector3(0.26, -0.24, -0.5),
 }
 const AIMED: Vector3 = Vector3(0.03, -0.14, -0.4)
