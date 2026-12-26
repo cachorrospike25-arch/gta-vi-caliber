@@ -124,3 +124,35 @@ func test_equipment_is_balanced() -> bool:
 			print("    %s takes %.2f s" % [item.id, seconds])
 			return false
 	return true
+
+
+func _shots_in(marksman: Marksman, seconds: float) -> int:
+	var shots := 0
+	for _i in ceili(seconds * 60.0):
+		if marksman.tick(1.0 / 60.0, true, true):
+			shots += 1
+	return shots
+
+
+func test_people_need_time_to_react() -> bool:
+	var slow := Marksman.new(0.0, {"class": &"shot", "rate": 5.0}, 3)
+	var quick := Marksman.new(1.0, {"class": &"shot", "rate": 5.0}, 3)
+	return _shots_in(slow, 0.9) == 0 and _shots_in(quick, 0.6) > 0
+
+
+func test_people_fire_in_bursts_not_at_machine_speed() -> bool:
+	var marksman := Marksman.new(0.5, {"class": &"auto", "rate": 11.0}, 3)
+	var shots := _shots_in(marksman, 20.0)
+	return shots > 30 and shots < 110
+
+
+func test_aim_settles_and_skill_tightens_it() -> bool:
+	var marksman := Marksman.new(0.5, {"rate": 4.0}, 3)
+	var first := marksman.error(0.0, false)
+	_shots_in(marksman, 3.0)
+	var settled := marksman.error(0.0, false)
+	var running := marksman.error(7.0, false)
+	marksman.rattle()
+	var hurt := marksman.error(0.0, false)
+	var expert := Marksman.new(1.0, {"rate": 4.0}, 3).error(0.0, false)
+	return first > settled * 2.0 and running > settled and hurt > settled and expert < first

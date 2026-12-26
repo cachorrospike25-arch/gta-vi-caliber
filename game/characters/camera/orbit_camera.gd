@@ -338,10 +338,12 @@ func _follow(delta: float) -> void:
 func _place(delta: float) -> void:
 	var turned := yaw + (PI if _behind else 0.0) + _recoil.x
 	var view := Basis.from_euler(Vector3(clampf(pitch + _recoil.y, -1.5, 1.5), turned, 0.0))
-	var side: float = float(_mode["side"]) * _side_blend
-	var shoulder_goal := _pivot + view.x * side
-	var from := _sweep(_pivot, shoulder_goal)
 	var wanted: float = _mode["distance"]
+	# Squeezed against a wall it leans out further, so the body never fills
+	# the picture.
+	var squeezed := 1.0 - clampf(_reach / wanted, 0.0, 1.0)
+	var side: float = (float(_mode["side"]) + squeezed * 0.3) * _side_blend
+	var from := _sweep(_pivot, _pivot + view.x * side)
 	var clear := _sweep(from, from + view.z * wanted).distance_to(from)
 	if clear < _reach or delta <= 0.0:
 		_reach = clear if delta <= 0.0 else CameraFeel.exp_smoothed(_reach, clear, 45.0, delta)

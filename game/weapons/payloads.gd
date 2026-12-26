@@ -157,6 +157,9 @@ static func _bodies_within(source: Node3D, at: Vector3, radius: float, mask: int
 static func stun(victim: Node3D, seconds: float) -> void:
 	if victim == null or victim is Player:
 		return
+	var fighter := NpcCombat.of(victim)
+	if fighter != null:
+		fighter.stun(seconds)
 	if victim.has_method(&"stun"):
 		victim.call(&"stun", seconds)
 	else:
@@ -167,6 +170,9 @@ static func stun(victim: Node3D, seconds: float) -> void:
 
 ## Held in place (net). Can still look around and complain.
 static func immobilize(victim: Node3D, seconds: float) -> void:
+	var fighter := NpcCombat.of(victim)
+	if fighter != null:
+		fighter.stun(seconds)
 	if victim is Player:
 		(victim as Player).change_state(&"knock", {"light": true, "velocity": Vector3.ZERO})
 	elif victim.has_method(&"immobilize"):

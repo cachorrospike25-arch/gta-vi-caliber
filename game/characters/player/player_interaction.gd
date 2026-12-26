@@ -6,7 +6,9 @@ extends RefCounted
 signal prompt_changed(text: String)
 
 const SCAN_SECONDS: float = 0.1
+## Arm's reach as a standing cylinder: a box on the floor counts like a shelf.
 const REACH: float = 0.75
+const REACH_HEIGHT: float = 1.8
 
 var prompt: String = ""
 ## Which key the prompt belongs to: &"interact" or &"enter_vehicle".
@@ -21,8 +23,9 @@ var _query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 
 func _init(player: Player) -> void:
 	_player = player
-	var probe := SphereShape3D.new()
+	var probe := CylinderShape3D.new()
 	probe.radius = REACH
+	probe.height = REACH_HEIGHT
 	_query.shape = probe
 	_query.collision_mask = Layers.INTERACTABLE
 	_query.collide_with_areas = true

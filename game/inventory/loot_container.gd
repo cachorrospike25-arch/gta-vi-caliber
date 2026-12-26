@@ -35,11 +35,8 @@ static func build(new_kind: StringName, new_uid: StringName = &"") -> LootContai
 func _assemble() -> void:
 	prompt = KINDS[kind]["prompt"]
 	priority = 1
-	var path := MODEL_PATH % kind
-	var model: Node3D = null
-	if ResourceLoader.exists(path):
-		model = (load(path) as PackedScene).instantiate() as Node3D
-	else:
+	var model := ItemModels.open(MODEL_PATH % kind)
+	if model == null:
 		model = WorldModels.plain_box()
 	model.name = "Model"
 	add_child(model)
