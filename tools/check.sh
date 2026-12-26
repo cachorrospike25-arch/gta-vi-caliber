@@ -68,4 +68,8 @@ step "unit tests"
 step "session test"
 "$GODOT_BIN" --headless --path game --script res://tests/session_test.gd
 
+# --- 7. gameplay playtest (simulated input, fixed time step) ------------------
+step "gameplay playtest"
+"$GODOT_BIN" --headless --fixed-fps 60 --audio-driver Dummy --path game --script res://tests/gameplay_playtest.gd
+
 printf '\nAll checks passed ✔\n'
