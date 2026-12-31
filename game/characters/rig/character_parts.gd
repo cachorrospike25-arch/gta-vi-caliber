@@ -54,6 +54,14 @@ static func skeleton(body: StringName) -> Skeleton3D:
 	return result
 
 
+static func bone_names(body: StringName) -> PackedStringArray:
+	_open(StringName("%s_body" % body))
+	var result := PackedStringArray()
+	for bone: Dictionary in _skeletons[body]:
+		result.append(bone["name"])
+	return result
+
+
 ## Shape name -> index of a mesh's blend shapes.
 static func shape_index(of: Mesh) -> Dictionary:
 	var key := of.get_instance_id()
