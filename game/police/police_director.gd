@@ -7,12 +7,14 @@ const UNITS: Array[int] = [1, 2, 3, 4, 5, 6]
 const NEAR: float = 85.0
 const FAR: float = 190.0
 const FORGET: float = 320.0
+const STUCK_SECONDS: float = 10.0
 ## Seconds between arrivals, by level.
 const ARRIVAL: Array[float] = [20.0, 5.0, 4.5, 4.0, 3.5, 3.0]
 
 var patrols: Array[Patrol] = []
 
 var _wait: float = 6.0
+var _tidy_left: float = 1.0
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -32,10 +34,13 @@ func _on_level_changed(level: int) -> void:
 
 func _physics_process(delta: float) -> void:
 	_wait -= delta
+	_tidy_left -= delta
+	if _tidy_left <= 0.0 and Game.player != null:
+		_tidy_left = 0.5
+		_tidy()
 	if _wait > 0.0 or Game.player == null or Game.traffic == null:
 		return
 	_wait = ARRIVAL[Police.level]
-	_tidy()
 	if not Police.enabled and Police.level == 0:
 		return
 	if patrols.size() < UNITS[Police.level]:
@@ -45,13 +50,14 @@ func _physics_process(delta: float) -> void:
 ## Lets go of wrecks and of patrols nobody can see any more.
 func _tidy() -> void:
 	var here := Game.player.global_position
+	var most := UNITS[Police.level] + 2
 	for patrol: Patrol in patrols.duplicate():
-		var is_far := patrol.position().distance_to(here) > FORGET
+		var is_far := patrol.position().distance_to(here) > FORGET or patrol.is_off_the_map()
 		var is_spent := patrol.is_lost() and patrol.officers.is_empty()
 		if is_spent:
 			patrols.erase(patrol)
 			patrol.queue_free()
-		elif is_far and patrol.officers.is_empty() or patrols.size() > UNITS[Police.level] + 2:
+		elif is_far or patrol.stuck_seconds > STUCK_SECONDS or patrols.size() > most:
 			patrols.erase(patrol)
 			patrol.remove()
 

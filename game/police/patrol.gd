@@ -21,6 +21,8 @@ var car: Vehicle
 var look: PatrolLook
 var officers: Array[Npc] = []
 var is_cruising: bool = false
+## Seconds of a chase spent going nowhere (wedged in traffic).
+var stuck_seconds: float = 0.0
 
 var _pilot: RoadPilot
 var _think: float = 0.0
@@ -65,11 +67,18 @@ func position() -> Vector3:
 	return car.global_position if is_instance_valid(car) else Vector3.INF
 
 
+## Drove off the part of the world that is solid right now.
+func is_off_the_map() -> bool:
+	if not is_instance_valid(car):
+		return true
+	return car.global_position.y < -4.0 or not Game.world.is_ready_at(car.global_position)
+
+
 ## Gone from the street with everybody in it.
 func remove() -> void:
 	for officer in officers:
 		if is_instance_valid(officer):
-			officer.queue_free()
+			Game.population.dismiss(officer)
 	if is_instance_valid(car) and not car.driven_by_player():
 		car.queue_free()
 	queue_free()
@@ -135,8 +144,9 @@ func _pursue() -> void:
 	var got_away := (
 		gap > RETURN_AT or suspect.is_in_vehicle() and suspect.vehicle.speed_kmh() > 25.0
 	)
-	for i in officers.size():
-		_command(officers[i], goal, i, got_away)
+	var team := officers.duplicate()
+	for i in team.size():
+		_command(team[i], goal, i, got_away)
 
 
 func _search_spot() -> Vector3:
@@ -145,6 +155,7 @@ func _search_spot() -> Vector3:
 
 func _drive(goal: Vector3) -> void:
 	var gap := car.global_position.distance_to(Game.player.global_position)
+	stuck_seconds = stuck_seconds + THINK_SECONDS if car.speed_kmh() < 4.0 and gap > 45.0 else 0.0
 	var suspect_is_slow := not Game.player.is_in_vehicle() or Game.player.vehicle.speed_kmh() < 12.0
 	if gap < STOP_AT and suspect_is_slow and Police.state == &"pursuit":
 		if car.speed_kmh() < 14.0:
@@ -152,6 +163,11 @@ func _drive(goal: Vector3) -> void:
 		elif is_instance_valid(_pilot):
 			_pilot.pause(0.6)
 		return
+	# Never runs a person over: brakes in time to stop beside them.
+	var brakes_at := 9.0 + pow(car.speed_kmh() / 3.6, 2.0) / 11.0
+	if gap < brakes_at and not Game.player.is_in_vehicle() and is_instance_valid(_pilot):
+		if car.speed_kmh() > 12.0:
+			_pilot.pause(0.35)
 	if _retarget <= 0.0:
 		_retarget = 1.6
 		if is_instance_valid(_pilot) and _pilot.style == &"chase":
@@ -194,7 +210,7 @@ func _command(officer: Npc, goal: Vector3, index: int, got_away: bool) -> void:
 	var shoots := Police.level >= ARMED_LEVEL and Police.state == &"pursuit"
 	if shoots and gun == null:
 		gun = NpcCombat.attach(officer, &"maresia", 0.25 + 0.1 * Police.level)
-	if shoots:
+	if shoots and gap > GRAB:
 		gun.engage(suspect)
 		var keep := 12.0 + index * 4.0
 		if gap > keep or not gun.can_see_target():
@@ -226,14 +242,15 @@ func _climb_in(officer: Npc) -> void:
 		car.crew = AmbientDriver.new()
 		car.crew.profile = officer.profile
 	officers.erase(officer)
-	officer.queue_free()
+	Game.population.dismiss(officer)
 
 
 ## The hunt is over: officers return to the car and drive off.
 func _stand_down() -> void:
 	if is_cruising:
 		return
-	for i in officers.size():
-		_command(officers[i], position(), i, true)
+	var team := officers.duplicate()
+	for i in team.size():
+		_command(team[i], position(), i, true)
 	if officers.is_empty() and not is_lost():
 		cruise(position())

@@ -144,6 +144,7 @@ func apply_damage(amount: float, info: Dictionary = {}) -> void:
 	if health <= 0.0:
 		_go_down(info.get("source"))
 		return
+	_voice(&"pain")
 	rig.play_action(&"stumble" if amount > 24.0 else &"hit")
 	rig.set_expression(&"pain")
 	if behaviour != &"scripted":
@@ -191,7 +192,7 @@ func flee_from(at: Vector3, seconds: float) -> void:
 	rig.play_action(&"flee")
 	rig.set_expression(&"scared")
 	if _dice.randf() < 0.3:
-		_speak(SCREAMS)
+		_speak(SCREAMS, &"scared")
 
 
 func _fight(enemy: Node3D) -> void:
@@ -214,10 +215,15 @@ func _go_down(by: Node3D) -> void:
 	Events.npc_downed.emit(self, by)
 
 
-func _speak(lines: Array[String]) -> void:
+func _voice(mood: StringName) -> void:
+	Sound.voice(mood, profile.body == &"female", global_position + Vector3.UP * 1.6)
+
+
+func _speak(lines: Array[String], mood: StringName = &"angry") -> void:
 	if _spoke > 0.0:
 		return
 	_spoke = 6.0
+	_voice(mood)
 	say(lines[_dice.randi() % lines.size()], 2.4)
 
 
@@ -329,6 +335,7 @@ func _walk_solid(wanted: Vector3, delta: float) -> void:
 	var standing := wanted == Vector3.ZERO and _push == Vector3.ZERO
 	if standing and is_on_floor():
 		_moving = 0.0
+		velocity = Vector3.ZERO
 		return
 	var now := Vector3(velocity.x, 0.0, velocity.z)
 	now = now.move_toward(wanted + _push, delta * 14.0)

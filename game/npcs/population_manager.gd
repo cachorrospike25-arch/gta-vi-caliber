@@ -77,6 +77,12 @@ func adopt(npc: Npc) -> void:
 	npc.set_scripted(false)
 
 
+## Takes a special person off the street.
+func dismiss(npc: Npc) -> void:
+	special.erase(npc)
+	npc.queue_free()
+
+
 ## Removes ambient people near a point (mission staging).
 func clear_area(center: Vector3, radius: float) -> void:
 	for npc: Npc in people.duplicate():
@@ -97,16 +103,15 @@ func _target(center: Vector3) -> int:
 func _measure(center: Vector3) -> void:
 	var camera := get_viewport().get_camera_3d()
 	var eye := camera.global_position if camera != null else center
+	# Missions and the police free their people without asking.
+	people = people.filter(is_instance_valid)
+	special = special.filter(is_instance_valid)
 	var all: Array[Npc] = []
 	all.append_array(people)
 	all.append_array(special)
 	for i in mini(all.size(), 12):
 		_check = (_check + 1) % all.size()
 		var npc := all[_check]
-		if not is_instance_valid(npc):
-			people.erase(npc)
-			special.erase(npc)
-			continue
 		npc.distance = npc.global_position.distance_to(center)
 		var seen := npc.global_position.distance_to(eye)
 		npc.rig.set_detail(0 if seen < DETAIL[0] else (1 if seen < DETAIL[1] else 2))
