@@ -1,7 +1,7 @@
-"""Cyclic movement: walking to sprinting, backward, sideways, crouched,
-swimming, climbing. Every clip is one full cycle (two steps), starts with the
-right heel striking, and lasts one second; the game sets the real cadence
-from the stride length."""
+"""Cyclic movement: walking to sprinting, in four directions, crouched,
+turning on the spot, swimming, climbing. Every clip is one full cycle (two
+steps), starts with the right heel striking, and lasts one second; the game
+sets the real cadence from the stride length."""
 
 import numpy as np
 
@@ -59,7 +59,12 @@ class Gait:
         self.fist = 20.0
         self.head = 0.0
         self.crouch = 0.0
+        self.heading = 0.0  # direction of travel, degrees to the right
+        self.pelvis = 0.0  # hips turned toward it; the chest stays in front
         self.__dict__.update(values)
+
+    def variant(self, **values):
+        return Gait(**{**self.__dict__, **values})
 
     def foot(self, phase, scale):
         """(height, forward, pitch, toe) of one foot, phase 0 at contact."""
@@ -99,13 +104,20 @@ class Gait:
             shift = 0.0 if side == R else 0.5
             height, forward, pitch, toe = self.foot(phase + shift, leg)
             width = self.width * (0.6 if female and self.speed < 3 else 1.0)
-            k.feet[side] = np.array([width, height * leg, forward, pitch, self.yaw, toe])
+            sign = sign_of(side)
+            go, facing = np.radians(self.heading), np.radians(self.pelvis)
+            right = width * np.cos(facing) * sign + forward * np.sin(go)
+            ahead = -width * np.sin(facing) * sign + forward * np.cos(go)
+            rolling = np.cos(go - facing)
+            pitch *= max(rolling, 0.25) if pitch < 0 else 0.6 + 0.4 * max(rolling, 0.0)
+            yaw = self.yaw + self.pelvis * sign
+            k.feet[side] = np.array([right * sign, height * leg, ahead, pitch, yaw, toe])
         swing = np.cos(TAU * phase)  # +1 when the right foot is in front
-        turn = self.hip_turn * (1.25 if female else 1.0) * np.cos(TAU * (phase - 0.02))
+        turn = self.hip_turn * (1.25 if female else 1.0) * np.cos(TAU * (phase - 0.02)) - self.pelvis
         tilt = self.hip_tilt * (1.35 if female else 1.0) * np.sin(TAU * (phase - 0.02))
         # Right foot in front: the pelvis turns left, the chest right.
         k.trunk["hips"] = np.array([self.lean * 0.45 + 2.0 * self.crouch / 20, -tilt * 0.85, turn])
-        chest = -(self.chest_turn + abs(turn)) * swing
+        chest = -(self.chest_turn + abs(turn + self.pelvis)) * swing
         k.trunk["spine1"] = np.array([self.lean * 0.20 + self.crouch * 0.3, tilt * 0.40, chest * 0.25 - turn * 0.3])
         k.trunk["spine2"] = np.array([self.lean * 0.20 + self.crouch * 0.3, tilt * 0.35, chest * 0.35 - turn * 0.3])
         k.trunk["chest"] = np.array([self.lean * 0.15 + self.crouch * 0.2, tilt * 0.25, chest * 0.40 - turn * 0.4])
@@ -145,7 +157,7 @@ _CACHE = {}
 
 def _heights(gait, leg):
     """Hip offset per phase so that no leg has to stretch."""
-    key = (id(gait), round(leg, 4))
+    key = (gait, round(leg, 4))
     if key in _CACHE:
         return _CACHE[key]
     body = rig("male")
@@ -213,52 +225,53 @@ CROUCH = Gait(
 )
 
 
-def backward(phase, gender):
-    """Walking backward: the toes touch first, short steps, upright."""
-    gait = BACKWARD
-    k = gait.key(-phase, gender)
-    for side in SIDES:
-        k.arm[side] = k.arm[side] * (0.6, 1.0, 1.0) + (4.0, 3.0, 0.0)
-        k.elbow[side] += 10.0
-    return k
-
-
 BACKWARD = Gait(
-    speed=1.3, stride=1.08, duty=0.64, front=0.26, strike=2.0, lift=34.0, kick=36.0, clear=0.035, tuck=0.05,
-    lean=-1.0, hip_turn=3.0, chest_turn=3.0, arm=10.0, elbow=20.0, elbow_swing=8.0, width=0.09,
+    speed=1.6, stride=1.20, duty=0.64, front=0.40, strike=2.0, lift=34.0, kick=36.0, clear=0.035, tuck=0.05,
+    lean=-1.0, hip_turn=3.0, chest_turn=3.0, arm=10.0, elbow=30.0, elbow_swing=8.0, width=0.09,
 )
 
 
-def sideways(direction, gender):
-    """Step to the side without crossing: lead foot opens, the other closes."""
+def backward(gait, phase, gender):
+    """Walking backward: the toes touch first, short steps, upright."""
+    return gait.key(-phase, gender)
+
+
+# Crossing steps: hips half turned toward the travel, chest to the front.
+STRAFE = Gait(
+    speed=2.0, stride=1.45, duty=0.60, front=0.42, width=0.095, strike=-12.0, lift=44.0, kick=46.0, clear=0.045,
+    tuck=0.05, lean=3.0, hip_turn=3.0, hip_tilt=2.0, chest_turn=2.0, arm=6.0, elbow=38.0, elbow_swing=6.0,
+    abduct=12.0, drop=0.035, sway=0.0,
+)
+TURN = 70.0  # degrees per cycle when stepping round on the spot
+
+
+def pivot(direction):
+    """Turning on the spot: the planted foot stays where it is while the body
+    comes round, then steps ahead of the turn."""
 
     def pose(phase):
-        body = rig(gender)
-        leg = (body.thigh_length + body.shin_length) / 0.8554
         k = Key()
-        step = 0.42 * leg
         for side in SIDES:
-            lead = (side == R) == (direction > 0)
-            p = (phase + (0.0 if lead else 0.5)) % 1.0
-            duty = 0.62
-            half = step * 0.62
+            sign = sign_of(side)
+            p = (phase + (0.0 if side == R else 0.5)) % 1.0
+            duty = 0.60
             if p < duty:
-                t = p / duty
-                x, height, pitch = half * 0.5 - half * t, 0.0, 14.0 * max(t - 0.72, 0) / 0.28
+                angle, height, pitch = 0.5 - p / duty, 0.0, 16.0 * max(p / duty - 0.75, 0) / 0.25
             else:
                 t = (p - duty) / (1 - duty)
-                ease = t * t * (3 - 2 * t)
-                x, height, pitch = -half * 0.5 + half * ease, 0.055 * np.sin(np.pi * t), 14.0 * (1 - t)
-            out = 0.135 * leg + x * direction * sign_of(side)
-            k.feet[side] = np.array([out, height, 0.09, pitch, 10.0, 0.0])
+                angle, height, pitch = -0.5 + t * t * (3 - 2 * t), 0.05 * np.sin(np.pi * t), 16.0 * (1 - t) ** 2
+            angle *= TURN * duty * direction
+            a = np.radians(angle)
+            x, z = 0.115 * sign, 0.095
+            place = (x * np.cos(a) + z * np.sin(a), -x * np.sin(a) + z * np.cos(a))
+            k.feet[side] = np.array([place[0] * sign, height, place[1], pitch, 9.0 + angle * sign, 0.0])
+            k.arm[side] = np.array([4.0, 11.0, 10.0])
+            k.elbow[side] = 24.0
         wave = np.sin(TAU * phase)
-        k.root = np.array([0.016 * direction * wave, -0.024 * leg - 0.010 * np.cos(2 * TAU * phase), 0.0])
-        k.trunk["hips"] = np.array([4.0, 2.5 * wave * direction, 0.0])
-        k.trunk["chest"] = np.array([3.0, -2.5 * wave * direction, 0.0])
-        k.trunk["head"] = np.array([-5.0, 0.0, 0.0])
-        for side in SIDES:
-            k.arm[side] = np.array([6.0, 14.0 + 3.0 * wave * sign_of(side) * direction, 8.0])
-            k.elbow[side] = 30.0
+        k.root = np.array([0.018 * wave, -0.024 - 0.006 * np.cos(2 * TAU * phase), 0.0])
+        k.trunk["hips"] = np.array([3.0, -2.0 * wave, -5.0 * direction])
+        k.trunk["chest"] = np.array([2.0, 2.0 * wave, -5.0 * direction])
+        k.trunk["head"] = np.array([-3.0, 0.0, -14.0 * direction])
         return k
 
     return pose
@@ -363,6 +376,10 @@ def crouch_idle(phase):
     return k
 
 
+CROUCH_BACK = CROUCH.variant(front=0.33, strike=0.0, lift=30.0, stride=0.95, lean=8.0)
+CROUCH_SIDE = CROUCH.variant(front=0.34, strike=-4.0, lift=34.0, stride=1.05, arm=5.0, elbow_swing=4.0, sway=0.0)
+
+
 def _crouch_still():
     k = Key()
     k.root = np.array([0.0, -0.34, 0.06])
@@ -388,10 +405,15 @@ def clips(gender="male"):
     result = {}
     for name, gait in GAITS.items():
         result[name] = Curve(name, 1.0, lambda p, g=gait: g.key(p, gender))
-    result["walk_back"] = Curve("walk_back", 1.0, lambda p: backward(p, gender))
-    result["strafe_right"] = Curve("strafe_right", 1.0, sideways(1, gender))
-    result["strafe_left"] = Curve("strafe_left", 1.0, sideways(-1, gender))
+    result["walk_back"] = Curve("walk_back", 1.0, lambda p: backward(BACKWARD, p, gender))
     result["crouch_walk"] = Curve("crouch_walk", 1.0, lambda p: CROUCH.key(p, gender))
+    result["crouch_back"] = Curve("crouch_back", 1.0, lambda p: backward(CROUCH_BACK, p, gender))
+    for name, sign in (("right", 1), ("left", -1)):
+        turned = {"heading": 90.0 * sign, "pelvis": 52.0 * sign}
+        walk, low = STRAFE.variant(**turned), CROUCH_SIDE.variant(**turned)
+        result["strafe_" + name] = Curve("strafe_" + name, 1.0, lambda p, g=walk: g.key(p, gender))
+        result["crouch_" + name] = Curve("crouch_" + name, 1.0, lambda p, g=low: g.key(p, gender))
+        result["turn_" + name] = Curve("turn_" + name, 1.0, pivot(sign))
     result["crouch_idle"] = Curve("crouch_idle", 3.0, crouch_idle)
     result["swim"] = Curve("swim", 1.0, swim)
     result["swim_idle"] = Curve("swim_idle", 1.6, tread)
@@ -399,8 +421,11 @@ def clips(gender="male"):
     return result
 
 
-# Metres travelled per cycle at the male size, for the cadence in the game.
+# Metres travelled per cycle at the male size, for the cadence in the game
+# (degrees for the turns on the spot).
 STRIDES = {name: gait.stride for name, gait in GAITS.items()}
-STRIDES.update(walk_back=BACKWARD.stride, crouch_walk=CROUCH.stride, strafe_right=0.42 * 0.62 / 0.62 * 1.0)
-STRIDES.update(strafe_left=STRIDES["strafe_right"], swim=1.9, climb=CLIMB_STRIDE)
+STRIDES.update(walk_back=BACKWARD.stride, strafe_right=STRAFE.stride, strafe_left=STRAFE.stride)
+STRIDES.update(crouch_walk=CROUCH.stride, crouch_back=CROUCH_BACK.stride)
+STRIDES.update(crouch_right=CROUCH_SIDE.stride, crouch_left=CROUCH_SIDE.stride)
+STRIDES.update(turn_right=TURN, turn_left=TURN, swim=1.9, climb=CLIMB_STRIDE)
 SPEEDS = {name: gait.speed for name, gait in GAITS.items()}
