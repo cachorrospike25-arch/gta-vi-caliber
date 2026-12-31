@@ -16,7 +16,6 @@ const DEFAULTS: Dictionary = {
 	&"view_distance": 1.0,
 	&"population_density": 1.0,
 	&"traffic_density": 1.0,
-	&"motion_blur": false,
 	&"volume_master": 0.9,
 	&"volume_music": 0.7,
 	&"volume_sfx": 0.9,

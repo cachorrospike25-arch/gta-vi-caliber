@@ -53,6 +53,7 @@ func _corner(space: Control, control: Control, preset: Control.LayoutPreset) -> 
 ## Only words stay during cutscenes.
 func set_cinematic(on: bool) -> void:
 	reticle.visible = not on
+	messages.set_cinematic(on)
 	for gauge in _gauges:
 		gauge.modulate.a = 0.0 if on else 1.0
 

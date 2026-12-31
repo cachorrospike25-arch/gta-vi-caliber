@@ -102,4 +102,4 @@ signal gun.fired(hit)   signal gun.reloading
 | Veículos | `repair(amount)` | soma em `health` |
 | Personagens | `Npc.stun(seconds)`, `Npc.immobilize(seconds)` | `set_scripted(true)` pelo tempo |
 | Personagens | ações extras `vault`, `climb_up`, `roll`, `block` | usa `jump`/`stumble` |
-| Ambiente | `Effects`, `WaterSurface` | efeitos próprios, nível calmo |
+| Ambiente | `WaterSurface` | nível calmo |

@@ -118,9 +118,9 @@ func _build_title() -> void:
 	add_child(_title_box)
 	_subtitle = ChartStyle.label(24, ChartStyle.SAND)
 	_subtitle.uppercase = true
-	_subtitle.position = Vector2(118.0, 726.0)
+	_subtitle.position = Vector2(118.0, 366.0)
 	_title = ChartStyle.label(62)
-	_title.position = Vector2(114.0, 752.0)
+	_title.position = Vector2(114.0, 392.0)
 	_title_box.add_child(_subtitle)
 	_title_box.add_child(_title)
 	_flash = ChartStyle.label(150)
@@ -132,10 +132,10 @@ func _build_title() -> void:
 
 
 func _draw_title() -> void:
-	_title_box.draw_rect(Rect2(88.0, 730.0, 8.0, 104.0), ChartStyle.RUST)
+	_title_box.draw_rect(Rect2(88.0, 370.0, 8.0, 104.0), ChartStyle.RUST)
 	for i in 9:
 		var tone := ChartStyle.IVORY if i % 2 == 0 else ChartStyle.RUST
-		_title_box.draw_rect(Rect2(116.0 + i * 46.0, 844.0, 46.0, 4.0), tone)
+		_title_box.draw_rect(Rect2(116.0 + i * 46.0, 484.0, 46.0, 4.0), tone)
 
 
 func _build_meter() -> void:

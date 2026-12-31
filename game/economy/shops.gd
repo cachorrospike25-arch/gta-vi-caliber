@@ -236,6 +236,9 @@ static func _wardrobe(only_owned: bool) -> Array[Dictionary]:
 			var more := {"id": id, "slot": slot, "color": (data["colors"] as Array)[0]}
 			if is_worn:
 				more["state"] = "Vestindo"
+			# Press shirts and uniforms without a price belong to missions.
+			if not (is_mine or is_worn) and int(data["price"]) <= 0:
+				continue
 			var price: int = 0 if is_mine else data["price"]
 			list.append(_offer(SLOT_NAMES[slot], data["name"], price, &"wear", &"clothing", more))
 	return list

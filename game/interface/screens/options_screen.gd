@@ -64,29 +64,12 @@ const TABS: Array = [
 		]
 	],
 ]
-const KEYS: Array = [
-	[&"move_forward", "Andar para a frente"],
-	[&"sprint", "Correr"],
-	[&"jump", "Pular, escalar"],
-	[&"crouch", "Agachar"],
-	[&"interact", "Interagir"],
-	[&"enter_vehicle", "Entrar e sair de veículo"],
-	[&"aim", "Mirar"],
-	[&"fire", "Usar o que está na mão"],
-	[&"reload", "Recarregar"],
-	[&"melee", "Golpe"],
-	[&"handbrake", "Freio de mão"],
-	[&"horn", "Buzina"],
-	[&"headlights", "Faróis"],
-	[&"camera_mode", "Trocar a câmera"],
-	[&"map", "Mapa"],
-	[&"inventory", "Inventário"],
-	[&"phone", "Diário de missões"],
-]
 
 var _tab: int = 0
 var _tabs: HBoxContainer
 var _rows: VBoxContainer
+## The key row that waits for the next key, or null.
+var _waiting: Button = null
 
 
 func build() -> void:
@@ -113,6 +96,8 @@ func hints() -> Array:
 
 
 func handle(event: InputEvent) -> bool:
+	if _waiting != null:
+		return _take_key(event)
 	if event.is_action_pressed(&"ui_tab_next") or event.is_action_pressed(&"ui_tab_prev"):
 		var step := 1 if event.is_action_pressed(&"ui_tab_next") else -1
 		_show_tab(wrapi(_tab + step, 0, TABS.size()))
@@ -132,6 +117,7 @@ func first_focus() -> Control:
 
 
 func _show_tab(index: int) -> void:
+	_waiting = null
 	_tab = index
 	for i in _tabs.get_child_count():
 		(_tabs.get_child(i) as Button).set_pressed_no_signal(i == index)
@@ -198,11 +184,56 @@ func _step(button: Control, way: int, wraps: bool) -> void:
 
 func _add_key_list() -> void:
 	_rows.add_child(UiKit.spacer(0.0, 10.0))
-	_rows.add_child(UiKit.label("Teclas", &"Subheading"))
-	var table := UiKit.grid(3, 14)
-	for key: Array in KEYS:
-		var glyph := KeyGlyph.create(key[0], 30.0)
-		var line := UiKit.hbox(12, [glyph, UiKit.label(key[1], &"Small")])
-		line.custom_minimum_size.x = 440.0
-		table.add_child(line)
-	_rows.add_child(table)
+	_rows.add_child(UiKit.label("Teclas e botões do mouse", &"Subheading"))
+	_rows.add_child(UiKit.label("Escolha uma linha e aperte a tecla nova. Esc desiste.", &"Small"))
+	for row: Array in KeyBindings.ACTIONS:
+		_rows.add_child(_make_key_row(row))
+	_rows.add_child(UiKit.button("Voltar às teclas originais", _reset_keys))
+
+
+func _make_key_row(row: Array) -> Button:
+	var button := UiKit.button("", Callable(), &"RowButton")
+	button.custom_minimum_size.y = 48.0
+	button.set_meta(&"action", row[0])
+	button.pressed.connect(_wait_for_key.bind(button))
+	var glyph := KeyGlyph.create(row[0], 30.0)
+	glyph.name = "Key"
+	glyph.fixed_event = KeyBindings.current(row[0])
+	var note := UiKit.label("", &"BodyStrong")
+	note.name = "Note"
+	var line := UiKit.hbox(12, [UiKit.clipped(row[1], &"BodyStrong"), note, glyph])
+	button.add_child(UiKit.full_rect(UiKit.padded(line, 24, 6)))
+	return button
+
+
+func _wait_for_key(button: Button) -> void:
+	_waiting = button
+	(button.find_child("Note", true, false) as Label).text = "Aperte a tecla nova"
+	(button.find_child("Key", true, false) as Control).hide()
+
+
+## Uses up every event until a key or mouse button arrives.
+func _take_key(event: InputEvent) -> bool:
+	if not event.is_pressed() or event.is_echo():
+		return not event is InputEventMouseMotion
+	if KeyBindings.encode(event) == "" and not event.is_action(&"ui_cancel"):
+		return true
+	var action: StringName = _waiting.get_meta(&"action")
+	_waiting = null
+	if not event.is_action(&"ui_cancel"):
+		KeyBindings.assign(action, event)
+	for button: Node in _rows.get_children():
+		if not button.has_meta(&"action"):
+			continue
+		(button.find_child("Note", true, false) as Label).text = ""
+		var glyph: KeyGlyph = button.find_child("Key", true, false)
+		glyph.fixed_event = KeyBindings.current(button.get_meta(&"action"))
+		glyph.show()
+	UiSound.move()
+	return true
+
+
+func _reset_keys() -> void:
+	KeyBindings.reset()
+	_show_tab(_tab)
+	restore_focus()

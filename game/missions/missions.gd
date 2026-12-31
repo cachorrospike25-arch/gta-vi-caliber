@@ -433,9 +433,10 @@ func _on_line_shown(entry: Dictionary, choices: Array) -> void:
 	var texts: Array = choices.map(func(choice: Dictionary) -> String: return choice["text"])
 	var speaker := Cast.display_name(entry["speaker"])
 	var seconds := DialogueScript.reading_time(entry["text"])
-	Events.subtitle.emit(speaker, entry["text"], seconds)
 	dialogue_line.emit(speaker, entry["text"], texts)
-	if dialogue_line.get_connections().is_empty():
+	if not dialogue_line.get_connections().is_empty():
+		Events.subtitle.emit(speaker, entry["text"], seconds)
+	else:
 		overlay.dialogue.show_line(entry["speaker"], entry["text"], PackedStringArray(texts))
 	if dialogue.mode == &"scene":
 		overlay.set_letterbox(true)

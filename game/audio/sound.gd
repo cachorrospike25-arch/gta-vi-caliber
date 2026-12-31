@@ -82,6 +82,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		radio_next()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		AudioServer.set_bus_mute(0, bool(UiPrefs.read(&"mute_unfocused")))
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		AudioServer.set_bus_mute(0, false)
+
+
 func _apply_volumes() -> void:
 	AudioServer.set_bus_volume_db(0, _level(&"volume_master"))
 	for bus: StringName in BUSES:

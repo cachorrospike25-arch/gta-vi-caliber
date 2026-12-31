@@ -41,6 +41,19 @@ close to existing commercial work regardless of provenance.
 | Path | Description | Author | Source | License |
 | --- | --- | --- | --- | --- |
 | `game/icon.svg` | Project icon (sun over road) | project contributors | original | CC BY 4.0 |
+| `game/audio/sfx/*.wav` | Sound effects and ambience | project contributors | original, synthesised by `tools/environment/audio/make_sounds.py` | CC BY 4.0 |
+| `game/audio/music/*.ogg` | Menu, exploration, mission, chase and radio music | project contributors | original, synthesised by `tools/environment/audio/make_music.py` | CC BY 4.0 |
+| `game/characters/assets/*_body.glb` | Bodies and skeleton | MakeHuman team, adapted | MakeHuman base mesh, built by `tools/characters/` | CC0 |
+| `game/characters/assets/` (the rest) | Clothes, hair, skin, fabric | project contributors | original, `tools/characters/`; clothes are fitted on the MakeHuman mesh | CC BY 4.0 |
+| `game/environment/sky/*` | Atmosphere, clouds, moon, Milky Way | project contributors | original, `tools/environment/` | CC BY 4.0 |
+| `game/interface/art/*`, `game/interface/map/*` | Menu pictures and chart | project contributors | original, `tools/interface/` | CC BY 4.0 |
+| `game/interface/icons/*.svg` | Interface icons | project contributors | original, `tools/interface/gen_icons.py` | CC BY 4.0 |
+| `game/interface/fonts/barlow_*` | Barlow | The Barlow Project Authors | licence text beside the files | OFL 1.1 |
+| `game/interface/fonts/big_shoulders_*` | Big Shoulders | The Big Shoulders Project Authors | licence text beside the files | OFL 1.1 |
+| `game/interface/fonts/libre_caslon_*` | Libre Caslon Text | The Libre Caslon Text Project Authors | licence text beside the files | OFL 1.1 |
+| `game/inventory/icons/*`, `game/inventory/models/*`, `game/weapons/models/*` | Items and equipment | project contributors | original, `tools/gameplay/` | CC BY 4.0 |
+| `game/vehicles/models/*`, `game/vehicles/materials/*` | Vehicles, wheels, number plates | project contributors | original, `tools/vehicles/` | CC BY 4.0 |
+| `game/world/assets/textures/*` | Ground, walls, signs, foliage | project contributors; ambientCG | computed by `tools/world/`, except three wall layers from ambientCG scans | CC BY 4.0, scans CC0 |
 
 *(Append one row per asset. Path relative to repo root. "Source" is `original`
 or a URL. License must be CC0, CC-BY-4.0, or CC-BY-4.0-compatible.)*

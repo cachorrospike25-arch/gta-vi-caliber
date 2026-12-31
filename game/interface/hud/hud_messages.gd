@@ -150,6 +150,12 @@ func say(speaker: String, text: String, seconds: float) -> void:
 	_subtitle.show()
 
 
+## The region name and the objective would sit on the dialogue box.
+func set_cinematic(on: bool) -> void:
+	_region.visible = not on
+	_objective.visible = not on and not _objective_label.text.is_empty()
+
+
 func show_region(title: String) -> void:
 	_region.text = title
 	if _region_tween != null:

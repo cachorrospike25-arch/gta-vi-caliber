@@ -27,7 +27,7 @@ outro; o que falta se pede pelo contrato.
 | --- | --- | --- |
 | `systems/` | sinais globais, relógio, estado, salvamento, configurações, sessão | `Events` `Clock` `Game` `SaveSystem` `Settings` `Main` |
 | `world/` | mapa-mestre, terreno, ruas, prédios, interiores, streaming | `MapLayout` `RoadGraph` `PoiCatalog` `WorldStreamer` |
-| `environment/` | céu, sol, clima, água, efeitos | `Weather` `EnvironmentRig` `Effects` `WaterSurface` |
+| `environment/` | céu, sol, clima, água, efeitos | `Weather` `EnvironmentRig` `Ocean` `WaterSurface` |
 | `characters/` | corpos, roupas, animação, jogador, câmera | `CharacterFactory` `CharacterRig` `Player` |
 | `npcs/` | rotinas, reações, população | `Npc` `PopulationManager` |
 | `vehicles/` | modelos, física, dano, tráfego | `VehicleCatalog` `VehicleFactory` `TrafficManager` |

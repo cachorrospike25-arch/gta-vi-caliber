@@ -18,6 +18,8 @@ var environment: Environment
 var light := LightModel.new()
 var dome: CloudDome
 var sky_material: ShaderMaterial
+var ocean: Ocean
+var rain: RainCurtain
 
 var _attributes: CameraAttributesPractical
 var _atmosphere: Texture2D
@@ -37,6 +39,12 @@ func _ready() -> void:
 	_build_lights()
 	_build_sky()
 	_build_environment()
+	ocean = Ocean.new()
+	ocean.name = "Ocean"
+	add_child(ocean)
+	rain = RainCurtain.new()
+	rain.name = "Rain"
+	add_child(rain)
 	Settings.changed.connect(_on_setting_changed)
 	apply_quality()
 	refresh()
@@ -59,6 +67,8 @@ func _process(delta: float) -> void:
 		_light_timer = LIGHT_STEP
 		_update_light()
 	_update_clouds(delta)
+	rain.is_dry = ocean.is_submerged
+	rain.advance(delta, _eye(), light.horizon_color * 1.3 + Vector3.ONE * 0.02)
 
 
 ## Registers a material that uses atmosphere.gdshaderinc.
@@ -142,6 +152,9 @@ func _build_environment() -> void:
 	environment.sky.sky_material = sky_material
 	environment.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	# Part of the ambient light is a plain moon blue: streets stay readable
+	# on nights without a moon.
+	environment.ambient_light_color = Color(0.36, 0.42, 0.56)
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 	environment.glow_enabled = true
@@ -229,13 +242,27 @@ func _update_post() -> void:
 	environment.tonemap_exposure = light.exposure
 	environment.adjustment_saturation = light.saturation
 	environment.adjustment_contrast = light.contrast
+	environment.ambient_light_sky_contribution = lerpf(1.0, 0.45, light.night)
 	environment.fog_density = light.fog_density
 	environment.fog_sun_scatter = 0.05 + 0.12 * light.golden
 	environment.volumetric_fog_density = light.volumetric_density
+	_tint_water()
 	var expected := expected_luminance(light)
 	_attributes.auto_exposure_scale = expected
 	_attributes.auto_exposure_min_sensitivity = expected / 1.3 * 800.0
 	_attributes.auto_exposure_max_sensitivity = expected / 0.72 * 800.0
+
+
+## Below the surface everything drowns in blue-green within a few metres.
+func _tint_water() -> void:
+	environment.fog_aerial_perspective = 0.0 if ocean.is_submerged else 1.0
+	environment.fog_sky_affect = 1.0 if ocean.is_submerged else 0.0
+	if ocean.is_submerged:
+		var glow := light.sky_color * 0.7 + light.sun_light * 0.05
+		environment.fog_light_color = (
+			Color(glow.x * 0.35, glow.y * 1.3, glow.z * 1.35).linear_to_srgb()
+		)
+		environment.fog_density = 0.075
 
 
 ## Mean luminance of an ordinary view; auto exposure only corrects around it.
@@ -306,3 +333,5 @@ func _load_volume() -> ImageTexture3D:
 func _on_setting_changed(key: StringName, _value: Variant) -> void:
 	if key == &"quality" or key == &"view_distance":
 		apply_quality()
+		ocean.apply_quality()
+		rain.apply_quality()

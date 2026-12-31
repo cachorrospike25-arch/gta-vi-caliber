@@ -21,6 +21,11 @@ func _ready() -> void:
 	SaveSystem.register("game", self)
 
 
+func _process(delta: float) -> void:
+	if state == State.PLAYING:
+		add_stat(&"play_seconds", delta)
+
+
 func is_playing() -> bool:
 	return state == State.PLAYING
 

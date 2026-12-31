@@ -45,7 +45,7 @@ func update(delta: float, view: Vector3, heading: Vector3) -> void:
 
 
 func _power(lamp: Array) -> float:
-	var strength := 1.5 + float(lamp[2]) * 0.11
+	var strength := 2.6 + float(lamp[2]) * 0.2
 	return strength if lamp.size() > 3 and lamp[3] else strength * WorldMaterials.night
 
 

@@ -27,9 +27,9 @@ Controles, exportação para Windows e Linux e solução de problemas estão em
 
 ## Estado
 
-Em construção. O que está pronto, o que está em andamento e o que falta está em
-[docs/ROADMAP.md](docs/ROADMAP.md), que só marca como pronto o que roda dentro
-do jogo e tem teste.
+Jogável do começo ao fim: 8 missões principais com dois finais, 4 atividades
+paralelas, ilha explorável, polícia, economia e oficina. O que funciona e o que
+falta está em [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Documentação
 

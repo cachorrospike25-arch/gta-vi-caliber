@@ -34,7 +34,7 @@ const DATA: Dictionary = {
 		{
 			"id": &"jabuti",
 			"car": &"pickup",
-			"at": "forest_cabin:road",
+			"at": "forest_cabin:8,12",
 			"color": "#B5532A",
 			"tough": 4.0
 		},

@@ -3,7 +3,8 @@ extends Node
 ##   SCENE=res://dev/play.tscn tools/shot.sh --out=/abs.png [--at=x,z |
 ##     --poi=id] [--yaw=deg] [--hour=14] [--weather=rain] [--frames=40]
 ##     [--drive=spec] [--size=960x540] [--ui=screen_id] [--stars=2]
-##     [--skip-story] [--mission=m02]   --ui takes a list: map,inventory,shop:bank_centro
+##     [--skip-story] [--mission=m02]
+##     [--quality=0..3]   --ui takes a list: map,inventory,shop:bank_centro
 ## Headless it prints counts and tick costs instead of a picture:
 ##   godot --headless --path game res://dev/play.tscn -- --seconds=30
 
@@ -19,6 +20,8 @@ func _ready() -> void:
 		_options[parts[0]] = parts[1] if parts.size() > 1 else "1"
 	var size := String(_options["size"]).split("x")
 	get_window().size = Vector2i(int(size[0]), int(size[1]))
+	if _options.has("quality"):
+		Settings.set_value(&"quality", int(_options["quality"]))
 	_main = load("res://systems/main.tscn").instantiate()
 	add_child(_main)
 	await get_tree().process_frame
@@ -31,7 +34,7 @@ func _ready() -> void:
 		return
 	SaveSystem.autosave_enabled = false
 	Missions.auto_start = not _options.has("skip-story")
-	RenderingServer.render_loop_enabled = false
+	get_viewport().disable_3d = true
 	_main.start_session(true)
 	while Game.state != Game.State.PLAYING:
 		await get_tree().process_frame
@@ -82,7 +85,6 @@ func _go() -> void:
 	if _options.has("drive"):
 		var car := Game.traffic.spawn_persistent(StringName(_options["drive"]), at, yaw)
 		await _wait_frames(3)
-		player.vehicles.take(car, 0)
 		player.enter_vehicle(car)
 
 
@@ -97,7 +99,7 @@ func _show_page(page: String) -> void:
 	get_viewport().get_texture().get_image().save_png("%s_%s.png" % [path, parts[parts.size() - 1]])
 	ui.stack.close_all()
 	for i in 12:
-		RenderingServer.render_loop_enabled = false
+		get_viewport().disable_3d = true
 		await get_tree().process_frame
 
 
@@ -140,9 +142,8 @@ func _report(worst: float) -> void:
 ## Only the last frames are drawn: without a GPU drawing is what costs.
 func _wait_frames(count: int) -> void:
 	for i in count:
-		RenderingServer.render_loop_enabled = i >= count - _drawn
+		get_viewport().disable_3d = i < count - _drawn
 		await get_tree().process_frame
-	RenderingServer.render_loop_enabled = true
 
 
 func _save() -> void:

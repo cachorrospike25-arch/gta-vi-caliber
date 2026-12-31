@@ -58,10 +58,16 @@ func show_line(speaker: StringName, text: String, choices: PackedStringArray) ->
 		_choice_labels[i].visible = i < _choice_count
 		if i < _choice_count:
 			_choice_labels[i].text = "%d   %s" % [i + 1, choices[i]]
-	_hint_label.text = "" if _choice_count > 0 else "E  continuar     segure Espaço  pular"
+	_hint_label.text = "" if _choice_count > 0 else _keys_hint()
 	_layout()
 	show()
 	queue_redraw()
+
+
+func _keys_hint() -> String:
+	var next := InputGlyphs.event_name(KeyBindings.current(&"interact"))
+	var skip := InputGlyphs.event_name(KeyBindings.current(&"jump"))
+	return "%s: continuar     segurar %s: pular a cena" % [next, skip]
 
 
 func panel_rect() -> Rect2:

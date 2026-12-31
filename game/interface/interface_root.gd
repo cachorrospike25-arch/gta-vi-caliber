@@ -54,6 +54,7 @@ func _ready() -> void:
 	layer = 10
 	MenuActions.ensure()
 	UiPrefs.restore()
+	KeyBindings.restore()
 	_hud_layer = CanvasLayer.new()
 	_hud_layer.layer = 4
 	add_child(_hud_layer)

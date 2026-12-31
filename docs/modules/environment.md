@@ -27,51 +27,18 @@ signal Sound.radio_changed(station: String, track: String)
   mapa. Se o seu chão tem outro material, ponha o metadado `surface` no corpo.
 - Volumes: canais Master, Music, SFX, Ambience e Voice seguem `Settings`.
 
-### Ids de um toque só (`play` / `play_at`)
-
-| Grupo | Ids |
-| --- | --- |
-| Interface | `ui_move` `ui_accept` `ui_back` `ui_error` `ui_open` `ui_close` `notify` `phone_ring` `phone_key` `camera_shutter` `cash` `purchase` `mission_start` `mission_done` `mission_fail` `objective` `wanted_up` `wanted_clear` `save_done` `radio_tune` |
-| Passos | `step_asphalt` `step_concrete` `step_sand` `step_grass` `step_dirt` `step_wood` `step_metal` `step_tile` `step_water` |
-| Corpo | `jump` `land` `land_hard` `swim` `dive` `cloth` `climb` `body_fall` |
-| Equipamento | `fire_light` `fire_heavy` `fire_scatter` `fire_long` `fire_pulse` `reload` `empty` `equip` `swing` `punch` `throw` `explosion` `smoke_pop` `flash_pop` `ricochet` `pickup` `armor` `heal` |
-| Impactos | `impact_metal` `impact_stone` `impact_wood` `impact_glass` `impact_dirt` `impact_water` `impact_body` |
-| Veículo | `engine_start` `engine_fail` `door_open` `door_close` `trunk` `crash_small` `crash_big` `glass_break` `metal_scrape` `gear_shift` `handbrake` `backfire` `tyre_pop` `lock_beep` `splash_small` `splash_big` `honk_compact` `honk_sedan` `honk_truck` `honk_moto` |
-| Mundo | `door_shop` `door_wood` `door_slide` `gate` `dog_bark` `gull` `thunder` `thunder_far` `ship_horn` `clank` `wrench` `spray` |
-| Vozes | `voice_scared_m` `voice_scared_f` `voice_angry_m` `voice_angry_f` `voice_hello_m` `voice_hello_f` `voice_pain_m` `voice_pain_f` |
-
-### Ids contínuos (`attach_loop`)
-
-| Grupo | Ids |
-| --- | --- |
-| Motor | `engine_compact` `engine_sedan` `engine_sport` `engine_super` `engine_diesel` `engine_motorcycle` `engine_electric` `engine_boat` `engine_rotor` |
-| Rodagem | `skid` `skid_dirt` `wind_loop` `road_loop` `scrape_loop` |
-| Buzina segurada | `horn_compact` `horn_sedan` `horn_truck` `horn_moto` |
-| Sirene e alarme | `siren_police` `siren_ambulance` `siren_fire` `car_alarm` `alarm` `reverse_beep` |
-| Mundo | `fire_loop` `fuel_pump` `fountain_loop` |
+Os ids são os nomes dos arquivos em `game/audio/sfx/`, sem o número da
+variação (`crash_big_2.wav` é `&"crash_big"`). Apelidos ficam em
+`sound_bank.gd`. O teste `test_audio.gd` confere os que o jogo usa.
 
 Motor: a gravação está em 3000 rpm, então `pitch_scale = rpm / 3000.0` (0,3 a
 2,6 soa bem). `Sound.attach_engine(&"sport", carro)` faz melhor: mistura três
 camadas e reage ao acelerador com `motor.set_state(rpm, throttle)`.
 
-## Efeitos visuais: `Effects` (classe estática)
+## Efeitos visuais
 
-```gdscript
-Effects.spawn(id, position, normal := Vector3.UP, strength := 1.0)
-Effects.attach(id, parent, offset := Vector3.ZERO)        # -> GPUParticles3D ou null; ligue/desligue `emitting`
-Effects.decal(kind, position, normal, size := 0.25)       # &"bullet" &"dent" &"crack" &"scorch" &"oil"
-Effects.impact(surface, position, normal)                 # partículas + marca + som certos para a superfície
-Effects.skid(trail_id, position, normal, width, strength) # a cada tick físico, por roda que derrapa
-```
-
-`spawn`: `sparks` `sparks_big` `dust` `dust_big` `smoke` `smoke_big`
-`tyre_smoke` `splash` `splash_big` `muzzle_flash` `explosion` `glass` `debris`
-`splinters` `leaves` `steam` `pulse`.
-
-`attach`: `tyre_smoke` `engine_smoke` `engine_fire` `exhaust` `dust_trail`
-`wake` `fire` `steam`.
-
-Sem sessão aberta (menu, testes) as chamadas não fazem nada. Nenhum efeito tem
+Partículas e marcas ficam com quem as usa: `CombatFx` e `FxPool`
+(`game/weapons/fx/`) e `VehicleFx` (`game/vehicles/parts/`). Nenhum efeito tem
 sangue.
 
 ## Água: `WaterSurface` (classe estática)
@@ -82,6 +49,10 @@ WaterSurface.normal_at(x, z, time := agora)
 WaterSurface.depth_at(x, z)                  # lâmina d'água até o fundo (m)
 WaterSurface.is_water(x, z)
 ```
+
+`Ocean` desenha o mar em volta da câmera e o lago com as mesmas ondas; a altura
+segue `Weather.sea`. `RainCurtain` desenha a chuva, que para sob telhados e
+debaixo d'água.
 
 ## Clima: `Weather` (autoload)
 

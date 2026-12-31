@@ -75,10 +75,13 @@ func _look(delta: float) -> void:
 	var stick := Vector2(
 		Input.get_axis("look_left", "look_right"), Input.get_axis("look_up", "look_down")
 	)
+	stick *= float(UiPrefs.read(&"stick_sensitivity"))
 	var turn := stick * 2.6 * delta + _mouse * float(Settings.value(&"mouse_sensitivity")) * 0.6
 	_mouse = Vector2.ZERO
 	if bool(Settings.value(&"invert_y")):
 		turn.y = -turn.y
+	if bool(UiPrefs.read(&"invert_x")):
+		turn.x = -turn.x
 	if turn.length() > 0.0005:
 		_idle = 0.0
 		_yaw = wrapf(_yaw - turn.x, -PI, PI)

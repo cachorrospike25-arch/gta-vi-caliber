@@ -8,6 +8,8 @@ const LINES: Array = [
 	["Física", "Jolt Physics, licença MIT"],
 	["Letras", "Fontes livres sob a SIL Open Font License; lista em docs/ASSETS.md"],
 	["Modelos, texturas, sons e música", "Gerados por ferramentas próprias, na pasta tools."],
+	["Corpos", "Partem da malha do MakeHuman, em domínio público (CC0)."],
+	["Paredes", "Três texturas partem de fotos em domínio público (CC0) da ambientCG."],
 	[
 		"Ficção",
 		"Lugares, marcas, pessoas e fatos são inventados. Qualquer semelhança é coincidência."
