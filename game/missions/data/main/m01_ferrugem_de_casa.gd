@@ -29,14 +29,14 @@ const DATA: Dictionary = {
 		{"type": &"talk", "with": &"taina", "scene": "chegada", "auto": true},
 		{
 			"type": &"go_to",
-			"to": "home_workshop:in",
-			"text": "Entre na oficina",
+			"to": "home_workshop:2.6,1.8",
+			"text": "Vá até a bancada ao lado da porta",
 			"foot": true,
 			"radius": 2.6
 		},
 		{
 			"type": &"use",
-			"at": "home_workshop:in",
+			"at": "home_workshop:3.4,1.4",
 			"prop": &"toolbox",
 			"prompt": "Abrir a caixa de ferramentas",
 			"text": "Abra a caixa de ferramentas do pai",
@@ -115,7 +115,7 @@ ravi sad: Achei que alguém ia abrir por dentro.
 taina sad: Eu sei. Eu também passo aqui na frente e olho pra janela dela.
 taina: O banco deu trinta dias. A Capitania deu os pêsames. O seguro pagou em nove dias, pro Brandt.
 ravi angry: Nove dias. Tem inventário de padaria que demora mais.
-taina: Entra. A Joana deixou a caixa vermelha do teu pai em cima da bancada. Ela nunca largava nada à toa.
+taina: Vem. A Joana deixou a caixa vermelha do teu pai aí na bancada da porta. Ela nunca largava nada à toa.
 
 # caixa
 ravi: Chave inglesa. Alicate. Conta de luz de março.

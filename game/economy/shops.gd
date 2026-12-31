@@ -217,9 +217,7 @@ static func _fuel(at: Vector3) -> Array[Dictionary]:
 
 static func _wardrobe(only_owned: bool) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
-	if Game.player == null:
-		return list
-	var profile := Game.player.profile
+	var profile := _customer()
 	for slot in Wardrobe.SLOTS:
 		if only_owned and slot in [&"outer", &"hat", &"glasses", &"bag"]:
 			if not Wardrobe.worn(profile.outfit, slot).is_empty():
@@ -243,9 +241,13 @@ static func _wardrobe(only_owned: bool) -> Array[Dictionary]:
 	return list
 
 
+static func _customer() -> CharacterProfile:
+	return Game.player.profile if Game.player != null else CharacterFactory.named_profile(&"ravi")
+
+
 static func _barber() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
-	var profile := Game.player.profile
+	var profile := _customer()
 	var hair := Wardrobe.hairstyles(profile.body)
 	for id: StringName in hair:
 		var more := {"field": "hair_style", "value": id}

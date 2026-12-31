@@ -3,7 +3,7 @@ extends Node
 ##   SCENE=res://dev/play.tscn tools/shot.sh --out=/abs.png [--at=x,z |
 ##     --poi=id] [--yaw=deg] [--hour=14] [--weather=rain] [--frames=40]
 ##     [--drive=spec] [--size=960x540] [--ui=screen_id] [--stars=2]
-##     [--skip-story]   --ui takes a list: map,inventory,shop:bank_centro
+##     [--skip-story] [--mission=m02]   --ui takes a list: map,inventory,shop:bank_centro
 ## Headless it prints counts and tick costs instead of a picture:
 ##   godot --headless --path game res://dev/play.tscn -- --seconds=30
 
@@ -41,6 +41,12 @@ func _ready() -> void:
 	if _options.has("weather"):
 		Weather.set_weather(StringName(_options["weather"]), true)
 	await _go()
+	if _options.has("mission"):
+		for mission in MissionDb.all():
+			if mission["id"] == StringName(_options["mission"]):
+				break
+			Missions.completed.append(mission["id"])
+		Missions.start(StringName(_options["mission"]))
 	if _options.has("stars"):
 		Police.set_level(int(_options["stars"]))
 	if float(_options["seconds"]) > 0.0:

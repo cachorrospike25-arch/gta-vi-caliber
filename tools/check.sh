@@ -36,10 +36,11 @@ start() {
     CHECKS+=("$1")
     if [[ "$(uname)" == Linux ]]; then run "$@" & else run "$@"; fi
 }
-script() { # name, test file, extra options
-    local name="$1" file="$2"
+script() { # name, test file, extra options ("-- x" after them goes to the test)
+    local name="$1" file="$2" engine=()
     shift 2
-    start "$name" "$GODOT_BIN" --headless "$@" --audio-driver Dummy --path game --script "res://tests/$file"
+    while [[ $# -gt 0 && "$1" != "--" ]]; do engine+=("$1"); shift; done
+    start "$name" "$GODOT_BIN" --headless "${engine[@]}" --audio-driver Dummy --path game --script "res://tests/$file" "$@"
 }
 
 start format gdformat --check "${GD_DIRS[@]}"
@@ -53,12 +54,16 @@ script unit run_tests.gd
 script session session_test.gd
 script playtest gameplay_playtest.gd --fixed-fps 60
 wait
+# Every mission from start to finish, once per set of story choices.
+script story_a story_test.gd --fixed-fps 60 -- 0
+script story_b story_test.gd --fixed-fps 60 -- 1
+wait
 
 failed=0
 for name in "${CHECKS[@]}"; do
     read -r code seconds <"$LOGS/$name.result"
     if [[ "$code" == 0 ]]; then
-        note="$(grep -hE '^(compile|smoke|session) test: OK|^unit tests:|playtest:.* passed' "$LOGS/$name.log" | tail -1)"
+        note="$(grep -hE '^(compile|smoke|session) test: OK|^unit tests:|playtest:.* passed|^story test' "$LOGS/$name.log" | tail -1)"
         printf 'ok    %-9s %3ss  %s\n' "$name" "$seconds" "$note"
     else
         failed=1

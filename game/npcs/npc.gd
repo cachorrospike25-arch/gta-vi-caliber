@@ -11,6 +11,8 @@ signal arrived
 const WALK_FAR: float = 48.0
 const GRAVITY: float = 18.0
 const REACH: float = 1.5
+## Highest kerb a person steps onto without thinking.
+const STEP_HEIGHT: float = 0.32
 const BLOW: float = 6.0
 const PAUSES: Array[StringName] = [&"phone_text", &"phone_call", &"arms_crossed", &"hands_behind"]
 const SCREAMS: Array[String] = ["Socorro!", "Corre!", "Alguém chama a Guarda!", "Sai daqui!"]
@@ -40,6 +42,9 @@ var _mood_left: float = 0.0
 var _enemy: Node3D = null
 var _strike: float = 0.0
 var _blocked: float = 0.0
+## Seconds left of a sidestep around a post, and its angle.
+var _detour: float = 0.0
+var _detour_turn: float = 1.2
 var _push: Vector3 = Vector3.ZERO
 var _spoke: float = 0.0
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -315,6 +320,9 @@ func _travel(delta: float) -> void:
 			_target = Vector3.INF
 			arrived.emit()
 		else:
+			if _detour > 0.0:
+				_detour -= delta
+				way = way.rotated(Vector3.UP, _detour_turn)
 			wanted = way.normalized() * _speed
 			_face(way, delta)
 	_push = _push.move_toward(Vector3.ZERO, delta * 9.0)
@@ -345,14 +353,24 @@ func _walk_solid(wanted: Vector3, delta: float) -> void:
 	elif Game.world != null and not Game.world.is_ready_at(global_position):
 		velocity.y = 0.0
 	move_and_slide()
+	if is_on_wall() and wanted != Vector3.ZERO:
+		_step_up(wanted.normalized())
 	var real := get_real_velocity()
 	_moving = Vector2(real.x, real.z).length()
 	if wanted == Vector3.ZERO:
 		return
 	_blocked = _blocked + delta if _moving < _speed * 0.25 else 0.0
-	if _blocked > 1.2:
+	if _blocked > (0.4 if behaviour == &"scripted" else 1.2):
 		_blocked = 0.0
 		_go_round()
+
+
+## Kerbs and doorsteps: lifts the body when there is room above the edge.
+func _step_up(way: Vector3) -> void:
+	var raised := global_transform.translated(Vector3.UP * STEP_HEIGHT)
+	if test_move(global_transform, Vector3.UP * STEP_HEIGHT) or test_move(raised, way * 0.2):
+		return
+	global_position += Vector3.UP * STEP_HEIGHT + way * 0.06
 
 
 ## Something is in the way: a side step, or the other direction.
@@ -365,6 +383,9 @@ func _go_round() -> void:
 	elif behaviour == &"flee":
 		var turn := deg_to_rad(_dice.randf_range(60.0, 120.0) * (1 if _dice.randf() < 0.5 else -1))
 		_target = global_position + (_target - global_position).rotated(Vector3.UP, turn)
+	else:
+		_detour = _dice.randf_range(0.5, 1.1)
+		_detour_turn = -signf(_detour_turn) * _dice.randf_range(1.1, 1.9)
 
 
 func _face(way: Vector3, delta: float) -> void:

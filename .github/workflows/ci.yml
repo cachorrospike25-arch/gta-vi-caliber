@@ -58,3 +58,7 @@ jobs:
         run: ~/godot-bin/godot --headless --path game --script res://tests/session_test.gd
       - name: Gameplay playtest
         run: ~/godot-bin/godot --headless --fixed-fps 60 --audio-driver Dummy --path game --script res://tests/gameplay_playtest.gd
+      - name: Story playthrough
+        run: |
+          ~/godot-bin/godot --headless --fixed-fps 60 --audio-driver Dummy --path game --script res://tests/story_test.gd -- 0
+          ~/godot-bin/godot --headless --fixed-fps 60 --audio-driver Dummy --path game --script res://tests/story_test.gd -- 1
