@@ -5,7 +5,19 @@ extends RefCounted
 ## with `Settings.value(&"camera_shake")`; UiPrefs.read() adds the default.
 
 const DEFAULTS: Dictionary = {
+	## &"windowed", &"borderless" or &"fullscreen"
+	&"window_mode": &"windowed",
 	&"window_size": Vector2i(1920, 1080),
+	&"brightness": 1.0,
+	&"ui_scale": 1.0,
+	&"mute_unfocused": true,
+	## Changed bindings only: action -> Array of KeyBindings texts.
+	&"bindings": {},
+	## &"auto", &"xbox", &"playstation" or &"nintendo"
+	&"glyph_style": &"auto",
+	## Names on key caps: &"pt", &"en" or &"symbols"
+	&"key_names": &"pt",
+	&"reduce_motion": false,
 	&"stick_sensitivity": 1.0,
 	&"invert_x": false,
 	&"vibration": true,

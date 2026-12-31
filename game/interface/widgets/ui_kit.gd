@@ -52,9 +52,9 @@ static func make_focusable(control: Control) -> void:
 			if InputGlyphs.pointer_active and not _is_disabled(control):
 				control.grab_focus()
 	)
-	control.focus_entered.connect(func() -> void: Sound.play(&"ui_focus", -8.0))
+	control.focus_entered.connect(UiSound.move)
 	if control is BaseButton:
-		(control as BaseButton).pressed.connect(func() -> void: Sound.play(&"ui_select"))
+		(control as BaseButton).pressed.connect(UiSound.accept)
 
 
 static func _is_disabled(control: Control) -> bool:
