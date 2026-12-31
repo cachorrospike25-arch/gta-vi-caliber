@@ -19,6 +19,7 @@ func run(driver: Driver, course: Course) -> void:
 	_main = load("res://systems/main.tscn").instantiate()
 	_d.tree.root.add_child(_main)
 	await _d.tree.process_frame
+	Missions.auto_start = false
 	if not await _start(true):
 		return
 	await _new_game()

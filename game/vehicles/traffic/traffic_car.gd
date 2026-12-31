@@ -53,6 +53,9 @@ var held: StringName = &""
 ## Car directly ahead at the last look.
 var leader: TrafficCar = null
 var leader_gap: float = INF
+## Free metres to something that takes no part in the simulation (a person,
+## the player's vehicle), INF when the way is clear. Set by AmbientTraffic.
+var obstacle: float = INF
 
 var front: Vector3 = Vector3.ZERO
 var rear: Vector3 = Vector3.ZERO

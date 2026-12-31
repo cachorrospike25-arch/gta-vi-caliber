@@ -92,7 +92,8 @@ func _shoot() -> void:
 	CombatNoise.shot(player, player.global_position)
 	match data["class"]:
 		&"flare", &"net":
-			Payloads.launch(item, player, muzzle, _scattered(aim))
+			# These fly from the muzzle, so they aim from there too.
+			Payloads.launch(item, player, muzzle, _scattered(origin + aim - muzzle))
 		&"pulse":
 			var hit := _fire(origin, _scattered(aim), muzzle)
 			Payloads.pulse(hit.get("position", origin + aim), player, data)

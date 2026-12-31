@@ -66,12 +66,12 @@ func _parse(text: String) -> void:
 			_on_road(_pair(tail))
 		"sea":
 			var at_sea := _pair(tail)
-			_set(
+			_put(
 				Vector3(at_sea.x, maxf(MapLayout.water_level_at(at_sea.x, at_sea.y), 0.0), at_sea.y)
 			)
 		"deep":
 			var below := _pair(tail)
-			_set(ground(below.x, below.y) + Vector3.UP * 1.2)
+			_put(ground(below.x, below.y) + Vector3.UP * 1.2)
 		"shore":
 			_at_coast(_pair(tail), -13.0)
 			position.y = MapLayout.SEA_LEVEL
@@ -81,14 +81,14 @@ func _parse(text: String) -> void:
 			if PoiCatalog.get_poi(StringName(head)).is_empty():
 				if head.contains(",") and head.get_slice(",", 0).is_valid_float():
 					var point := _pair(head)
-					_set(ground(point.x, point.y))
+					_put(ground(point.x, point.y))
 			else:
 				_at_poi(PoiCatalog.get_poi(StringName(head)), tail)
 	if valid and text.contains("^"):
 		yaw = deg_to_rad(text.get_slice("^", 1).to_float())
 
 
-func _set(position_value: Vector3) -> void:
+func _put(position_value: Vector3) -> void:
 	position = position_value
 	valid = true
 
@@ -105,14 +105,14 @@ func _at_poi(poi: Dictionary, detail: String) -> void:
 		_on_road(Vector2(door.x, door.z))
 		return
 	if detail == "in":
-		_set(door - facing * 3.5)
+		_put(door - facing * 3.5)
 		return
 	var offset := Vector2(0.0, 3.0) if detail.is_empty() else _pair(detail)
 	var right := facing.cross(Vector3.UP)
 	var spot := door + right * offset.x + facing * offset.y
 	if poi["kind"] == &"secret" or poi["kind"] == &"landmark" or poi["kind"] == &"farm":
 		spot = ground(spot.x, spot.z)
-	_set(spot)
+	_put(spot)
 
 
 ## Walks along the slope of the coast until the wanted distance to the
@@ -123,7 +123,7 @@ func _at_coast(point: Vector2, wanted: float) -> void:
 		if absf(here - wanted) < 1.0:
 			break
 		point += _to_land(point) * clampf(wanted - here, -40.0, 40.0)
-	_set(ground(point.x, point.y))
+	_put(ground(point.x, point.y))
 	var out := -_to_land(point)
 	yaw = atan2(-out.x, -out.y)
 
@@ -154,5 +154,5 @@ func _on_road(point: Vector2) -> void:
 	if not forward:
 		right = -right
 		along = -along
-	_set(centre + right * maxf(edge.width * 0.5 - 1.5, 1.2))
+	_put(centre + right * maxf(edge.width * 0.5 - 1.5, 1.2))
 	yaw = atan2(-along.x, -along.z)

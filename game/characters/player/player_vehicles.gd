@@ -10,6 +10,8 @@ var player: Player
 ## Vehicle the player sits in, or null.
 var current: Vehicle = null
 var seat: int = 0
+## The one driven most recently; may be gone already.
+var last: Variant = null
 
 
 func _init(owner: Player) -> void:
@@ -134,6 +136,7 @@ func report_theft(car: Vehicle, occupied: bool, locked: bool) -> void:
 ## Takes the wheel now.
 func take(car: Vehicle, index: int) -> void:
 	current = car
+	last = car
 	seat = index
 	car.enter(player)
 	player.body.set_solid(false)

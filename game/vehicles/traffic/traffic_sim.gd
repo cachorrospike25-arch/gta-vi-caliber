@@ -105,6 +105,7 @@ func look(car: TrafficCar, delta: float) -> void:
 	_plan(car)
 	car.held = &""
 	car.room = TrafficCar.LOOK
+	car.fear = maxf(car.fear - delta, 0.0)
 	var wanted := _wanted_speed(car)
 	var push := TrafficRules.cruise(car.speed, wanted, car.pep)
 	_find_leader(car)
@@ -114,6 +115,10 @@ func look(car: TrafficCar, delta: float) -> void:
 		car.room = minf(car.room, car.leader_gap - 0.4)
 		if car.leader_gap < TrafficRules.STAND_GAP + 1.0 and lead < 0.5:
 			car.held = &"queue"
+	if car.obstacle < TrafficCar.LOOK:
+		push = minf(push, TrafficRules.follow(car.speed, car.obstacle, 0.0, car.pep))
+		car.room = minf(car.room, maxf(car.obstacle - 0.7, 0.0))
+		car.held = &"person"
 	push = minf(push, _heed_junction(car))
 	_change_lane(car, wanted, delta)
 	car.push = maxf(push, -TrafficRules.HARD_BRAKE)

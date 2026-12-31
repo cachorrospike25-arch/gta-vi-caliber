@@ -71,7 +71,7 @@ func _still_here() -> bool:
 static func _farewell(place: String, fee: int) -> String:
 	if fee <= 0:
 		return "Você teve alta: %s. Desta vez, por conta da casa." % place
-	return "Você teve alta: %s. Atendimento: R$ %d." % [place, fee]
+	return "Você teve alta: %s. Atendimento: $ %d." % [place, fee]
 
 
 ## Nearest hospital door, or the spawn point in test scenes without a map.

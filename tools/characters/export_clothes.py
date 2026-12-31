@@ -22,6 +22,10 @@ BOTH = ("male", "female")
 GARMENTS = {
     "tshirt": (tops.tshirt, BOTH, 5200, 900),
     "jeans": (bottoms.jeans, BOTH, 5200, 900),
+    "longsleeve": (tops.longsleeve, BOTH, 5600, 950),
+    "tank": (tops.tank, BOTH, 4200, 800),
+    "shorts": (bottoms.shorts, BOTH, 4200, 800),
+    "chinos": (bottoms.chinos, BOTH, 5000, 900),
     "sneakers": (footwear.sneakers, BOTH, 3800, 600),
 }
 

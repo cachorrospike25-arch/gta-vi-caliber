@@ -20,6 +20,7 @@ func _ready() -> void:
 	_interface.new_game_requested.connect(start_session.bind(true))
 	_interface.continue_requested.connect(start_session.bind(false))
 	_interface.quit_to_menu_requested.connect(end_session)
+	_interface.abandon_requested.connect(end_session.bind(false))
 	Sound.set_music(&"menu")
 	if "--autostart" in OS.get_cmdline_user_args():
 		start_session.call_deferred(true)
@@ -60,6 +61,7 @@ func start_session(is_new_game: bool) -> void:
 	_session.add_child(PoliceDirector.new())
 	_session.add_child(AudioRig.new())
 	_session.add_child(RegionTracker.new())
+	_session.add_child(ServicePoints.new())
 	await get_tree().process_frame
 
 	player.snap_to_ground()
@@ -76,10 +78,11 @@ func start_session(is_new_game: bool) -> void:
 		print("session: playing at %s" % player.global_position)
 
 
-func end_session() -> void:
+func end_session(keeps_progress: bool = true) -> void:
 	if _session == null:
 		return
-	SaveSystem.save()
+	if keeps_progress:
+		SaveSystem.save()
 	SaveSystem.autosave_enabled = false
 	Clock.running = false
 	get_tree().paused = false

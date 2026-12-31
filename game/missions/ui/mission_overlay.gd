@@ -35,7 +35,7 @@ func _ready() -> void:
 	add_child(dialogue)
 	_fade = ColorRect.new()
 	_fade.color = Color(ChartStyle.NIGHT, 0.0)
-	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade)
 
@@ -111,7 +111,7 @@ func _build_bars() -> void:
 
 func _build_title() -> void:
 	_title_box = Control.new()
-	_title_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_title_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_box.modulate.a = 0.0
 	_title_box.draw.connect(_draw_title)
@@ -124,7 +124,7 @@ func _build_title() -> void:
 	_title_box.add_child(_subtitle)
 	_title_box.add_child(_title)
 	_flash = ChartStyle.label(150)
-	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_flash.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_flash.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_flash.modulate.a = 0.0

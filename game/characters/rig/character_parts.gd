@@ -96,12 +96,15 @@ static func material(kind: StringName) -> ShaderMaterial:
 static func cloth_material(
 	body: StringName, garment: StringName, fabric: StringName
 ) -> ShaderMaterial:
-	var key := StringName("%s/%s" % [body, garment])
+	var key := StringName("%s/%s/%s" % [body, garment, fabric])
 	if not _materials.has(key):
 		var result: ShaderMaterial = CharacterFabric.material(fabric)
 		var path := DETAIL_MAPS % [body, garment]
 		if ResourceLoader.exists(path):
 			result.set_shader_parameter(&"detail_map", load(path))
+		if body == &"female":
+			# Lower neckline and shorter body than the shared default.
+			result.set_shader_parameter(&"print_height", 1.13)
 		_materials[key] = result
 	return _materials[key]
 

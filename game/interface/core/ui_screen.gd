@@ -71,7 +71,9 @@ func make_page(title: String, caption: String, extra: Control = null) -> VBoxCon
 	add_child(UiKit.full_rect(frame))
 	var body := UiKit.vbox(0)
 	UiKit.expand(body)
-	var names := UiKit.vbox(-6, [UiKit.label(caption, &"Chart"), UiKit.label(title, &"ScreenTitle")])
+	var names := UiKit.vbox(
+		-6, [UiKit.label(caption, &"Chart"), UiKit.label(title, &"ScreenTitle")]
+	)
 	var header := UiKit.hbox(24, [names, UiKit.spacer()])
 	if extra != null:
 		extra.size_flags_vertical = Control.SIZE_SHRINK_END

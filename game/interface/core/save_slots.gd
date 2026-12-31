@@ -101,6 +101,7 @@ static func refusal() -> String:
 static func real_date(unix: float) -> String:
 	var bias: int = Time.get_time_zone_from_system().get("bias", 0)
 	var date := Time.get_datetime_dict_from_unix_time(int(unix) + bias * 60)
-	return "%02d/%02d/%d, %02d:%02d" % [
-		date["day"], date["month"], date["year"], date["hour"], date["minute"]
-	]
+	return (
+		"%02d/%02d/%d, %02d:%02d"
+		% [date["day"], date["month"], date["year"], date["hour"], date["minute"]]
+	)

@@ -4,9 +4,7 @@ extends RefCounted
 ## cycle has to run so that the planted foot stays where it is. All clips
 ## share one phase. Pure arithmetic, no nodes.
 
-const GAITS: Array[StringName] = [
-	&"walk_slow", &"walk", &"walk_brisk", &"jog", &"run", &"sprint"
-]
+const GAITS: Array[StringName] = [&"walk_slow", &"walk", &"walk_brisk", &"jog", &"run", &"sprint"]
 ## Speed in m/s at which each gait looks right on a body of normal size.
 const SPEEDS: Array[float] = [0.85, 1.4, 2.0, 3.2, 5.2, 7.6]
 ## Below this speed the steps get smaller instead of slower.

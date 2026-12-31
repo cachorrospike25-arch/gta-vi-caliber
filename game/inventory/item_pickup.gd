@@ -47,7 +47,7 @@ static func place(id: StringName, amount: int = 1, new_uid: StringName = &"") ->
 ## "Pegar Atadura", "Pegar Pinos de Pressão (12)", "Pegar R$ 40".
 static func prompt_text(id: StringName, amount: int) -> String:
 	if id == CASH:
-		return "Pegar R$ %d" % amount
+		return "Pegar $ %d" % amount
 	var item := ItemDb.get_item(id)
 	if item == null:
 		return "Pegar"

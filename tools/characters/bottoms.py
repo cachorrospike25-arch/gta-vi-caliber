@@ -116,4 +116,33 @@ def jeans(gender, name="jeans"):
     return g, c
 
 
-__all__ = ["bump", "jeans"]
+def shorts(gender, name="shorts"):
+    g = Garment(name, gender)
+    slim = gender == "female"
+    trouser_shell(g, 0.090, 0.62 if slim else 0.88, 0.024, 0.026, 1.5, None)
+    g.unfold()
+    g.finish()
+    c = Canvas(g)
+    c.seams()
+    waistband(c, g, 0.090, loops=False)
+    front_pockets(c, g, 0.090)
+    c.hem(lambda p: p[1] < g.pivots["shin.L"][1] + 0.35, 0.026)
+    return g, c
+
+
+def chinos(gender, name="chinos"):
+    g = Garment(name, gender)
+    slim = gender == "female"
+    trouser_shell(g, 0.100, 1.97, 0.010 if slim else 0.016, 0.012 if slim else 0.022, 1.5, None if slim else 0.10)
+    g.unfold()
+    g.finish()
+    c = Canvas(g)
+    c.seams(depth=0.0010)
+    waistband(c, g, 0.100)
+    front_pockets(c, g, 0.100, curved=False)
+    c.hem(lambda p: p[1] < 0.3, 0.030)
+    leg_folds(c, g, 0.7)
+    return g, c
+
+
+__all__ = ["bump", "chinos", "jeans", "shorts"]

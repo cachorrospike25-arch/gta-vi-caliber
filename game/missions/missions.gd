@@ -21,6 +21,8 @@ var key_items: Dictionary = {}
 var blackout_region: StringName = &""
 
 var run: MissionRun = null
+## Tests and dev tools switch the story's own beginning off.
+var auto_start: bool = true
 var journal: MissionJournal = MissionJournal.new()
 var phone: MissionPhone = MissionPhone.new()
 var newspaper: Newspaper = Newspaper.new()
@@ -402,7 +404,7 @@ func _retry_question(reason: String) -> Array:
 
 
 func _tick_auto_start(delta: float) -> void:
-	if _auto_wait < 0.0:
+	if _auto_wait < 0.0 or not auto_start:
 		return
 	_auto_wait -= delta
 	if _auto_wait >= 0.0:

@@ -9,5 +9,5 @@ if [[ -z "${VK_ICD_FILENAMES:-}" && -f /opt/lavapipe/lvp_icd.json ]]; then
 fi
 export LP_NUM_THREADS="${LP_NUM_THREADS:-2}"
 timeout "${SHOT_TIMEOUT:-240}" xvfb-run -a -s "-screen 0 1920x1080x24" \
-    "${GODOT:-godot}" --path game --audio-driver Dummy \
+    "${GODOT:-godot}" --path game --fixed-fps 60 --audio-driver Dummy \
     "${SCENE:-res://dev/capture.tscn}" -- "$@" 2>&1 | grep -v -E '^(ALSA|$)' || true

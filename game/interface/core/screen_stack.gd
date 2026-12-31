@@ -155,7 +155,7 @@ func _fade_away(screen: UiScreen, done: Callable) -> void:
 
 ## One running transition per page: a new one replaces the old.
 func _tween_of(screen: UiScreen) -> Tween:
-	var running: Variant = screen.get_meta(&"tween", null)
+	var running: Variant = screen.get_meta(&"tween") if screen.has_meta(&"tween") else null
 	if running is Tween and (running as Tween).is_valid():
 		(running as Tween).kill()
 	var tween := screen.create_tween().set_parallel().set_ignore_time_scale()

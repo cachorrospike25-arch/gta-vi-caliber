@@ -194,8 +194,8 @@ static func first_focusable(root: Node) -> Control:
 ## Makes up/down (or left/right) wrap around inside a list of controls.
 static func wrap_focus(controls: Array[Control], horizontal: bool = false) -> void:
 	for i in controls.size():
-		var before := controls[(i - 1 + controls.size()) % controls.size()].get_path()
-		var after := controls[(i + 1) % controls.size()].get_path()
+		var before := controls[i].get_path_to(controls[(i - 1 + controls.size()) % controls.size()])
+		var after := controls[i].get_path_to(controls[(i + 1) % controls.size()])
 		if horizontal:
 			controls[i].focus_neighbor_left = before
 			controls[i].focus_neighbor_right = after

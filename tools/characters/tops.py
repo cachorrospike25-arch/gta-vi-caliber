@@ -61,4 +61,44 @@ def tshirt(gender, name="tshirt"):
     return g, c
 
 
+def longsleeve(gender, name="longsleeve"):
+    g = Garment(name, gender)
+    hip = g.pivots["thigh.L"][1]
+    g.neckline(-0.052, 0.002, 0.021, 2.0)
+    g.sleeves(1.93)
+    g.hem(hip - (0.035 if gender == "male" else 0.010))
+    base.top_panels(g)
+    g.tailor(loose_clearance(g, sleeve=0.008), hang=3.0, pull=held_shoulders(g))
+    drop(g)
+    g.unfold()
+    g.finish()
+    c = Canvas(g)
+    c.seams()
+    c.hem(base.is_neck(g), 0.022, trim=True, rib=0.0035)
+    c.hem(base.is_hem(g), 0.030, trim=True, rib=0.004)
+    c.hem(base.is_cuff(g), 0.045, trim=True, rib=0.004)
+    base.torso_folds(c, g)
+    base.sleeve_folds(c, g, elbow=True)
+    return g, c
+
+
+def tank(gender, name="tank"):
+    g = Garment(name, gender)
+    hip = g.pivots["thigh.L"][1]
+    g.neckline(-0.115, -0.012, -0.004, 1.6, 1.15)
+    g.armholes(0.012)
+    g.hem(hip - (0.030 if gender == "male" else -0.005))
+    base.top_panels(g, sleeves=False)
+    g.tailor(loose_clearance(g), hang=3.0, pull=held_shoulders(g))
+    drop(g)
+    g.unfold()
+    g.finish()
+    c = Canvas(g)
+    c.seams()
+    c.hem(base.is_neck(g), 0.014, trim=True)
+    c.hem(base.is_hem(g), 0.022)
+    base.torso_folds(c, g)
+    return g, c
+
+
 TUCKED_TOP = TUCKED

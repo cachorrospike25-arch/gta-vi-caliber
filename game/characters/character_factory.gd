@@ -12,13 +12,9 @@ static func create(profile: CharacterProfile) -> CharacterRig:
 
 ## Random plausible adult for a role and region wealth (0..1).
 static func random_profile(
-	random: RandomNumberGenerator, role: StringName = &"civilian", _wealth: float = 0.5
+	random: RandomNumberGenerator, role: StringName = &"civilian", wealth: float = 0.5
 ) -> CharacterProfile:
-	var profile := CharacterProfile.new()
-	profile.face_seed = random.randi()
-	profile.body = &"female" if random.randf() < 0.5 else &"male"
-	profile.role = role
-	return profile
+	return PeopleMaker.make(random, role, wealth)
 
 
 ## Named story characters: always look the same.

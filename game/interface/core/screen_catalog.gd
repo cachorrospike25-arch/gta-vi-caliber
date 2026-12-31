@@ -8,6 +8,12 @@ static var _scripts: Dictionary = {
 	&"main_menu": DIR + "main_menu_screen.gd",
 	&"saves": DIR + "saves_screen.gd",
 	&"credits": DIR + "credits_screen.gd",
+	&"pause": DIR + "pause_screen.gd",
+	&"options": DIR + "options_screen.gd",
+	&"map": DIR + "map_screen.gd",
+	&"inventory": DIR + "inventory_screen.gd",
+	&"missions": DIR + "missions_screen.gd",
+	&"shop": DIR + "shop_screen.gd",
 	&"confirm": DIR + "confirm_screen.gd",
 }
 

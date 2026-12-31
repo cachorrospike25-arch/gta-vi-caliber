@@ -63,7 +63,7 @@ func discover(id: StringName) -> void:
 	if found == int(item.data["set"]):
 		Economy.earn(item.data["reward"], "Coleção completa")
 		Game.add_stat(&"collections_completed")
-		var text := "Coleção completa: %s. Um colecionador pagou R$ %d."
+		var text := "Coleção completa: %s. Um colecionador pagou $ %d."
 		Events.notify.emit(text % [item.name, item.data["reward"]], &"success")
 
 

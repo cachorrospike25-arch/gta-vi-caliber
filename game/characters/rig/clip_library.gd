@@ -20,6 +20,8 @@ class Clip:
 const UNIT := 1.0 / 32767.0
 const TURN_BYTES := 8
 
+static var _libraries: Dictionary = {}
+
 ## Bone names in the order of the data.
 @export var bones := PackedStringArray()
 ## Clip name -> [first byte, frames, seconds, loop, bones that move].
@@ -31,8 +33,6 @@ const TURN_BYTES := 8
 var _clips: Dictionary = {}
 ## Data order -> bone index of the skeleton.
 var _order := PackedInt32Array()
-
-static var _libraries: Dictionary = {}
 
 
 static func of(body: StringName) -> ClipLibrary:

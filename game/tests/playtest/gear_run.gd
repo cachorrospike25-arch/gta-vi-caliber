@@ -99,10 +99,10 @@ func _buoy_and_flare() -> void:
 	await _d.seconds(0.6)
 	player.camera.look(0.0, 0.05)
 	await _d.tap(&"fire", 12)
-	var stunned := func() -> bool: return npc.behaviour == &"scripted"
+	var stunned := func() -> bool: return npc.behaviour in [&"scripted", &"held"]
 	_d.check("a sonic buoy stuns", await _d.until(stunned, 5.0), npc.behaviour)
 	_d.check("without hurting", npc.health == 100.0, npc.health)
-	var free := func() -> bool: return npc.behaviour != &"scripted"
+	var free := func() -> bool: return not npc.behaviour in [&"scripted", &"held"]
 	_d.check("for a while only", await _d.until(free, 12.0), npc.behaviour)
 	npc.queue_free()
 	Inventory.add(&"vagalume")
