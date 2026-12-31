@@ -37,8 +37,13 @@ func _add(entry: Array, offset: Vector2, color: Color) -> void:
 	var cell := Vector2i((quad[0] / CELL).floor())
 	if not _cells.has(cell):
 		_cells[cell] = {"points": PackedVector2Array(), "colors": PackedColorArray()}
-	(_cells[cell]["points"] as PackedVector2Array).append_array(quad)
-	(_cells[cell]["colors"] as PackedColorArray).append_array([color, color, color, color])
+	# Packed arrays inside a Dictionary are copied on write: store them back.
+	var points: PackedVector2Array = _cells[cell]["points"]
+	var colors: PackedColorArray = _cells[cell]["colors"]
+	points.append_array(quad)
+	colors.append_array([color, color, color, color])
+	_cells[cell]["points"] = points
+	_cells[cell]["colors"] = colors
 
 
 func _mesh(cell: Dictionary) -> ArrayMesh:
