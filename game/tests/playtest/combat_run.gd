@@ -91,9 +91,13 @@ func _shoot() -> void:
 	_d.check("tells the HUD", &"hit" in _markers, _markers)
 	_d.check("scares people", _dangers > 0)
 	_d.check("shooting near people is a crime", &"shooting" in _crimes, _crimes)
-	await _aim_at(npc.global_position + Vector3.UP * 1.66)
+	# Shots scatter by design: a miss beside the head may be repeated.
 	health = npc.health
-	await _d.tap(&"fire")
+	for _try in 4:
+		await _aim_at(npc.global_position + Vector3.UP * 1.66 * npc.profile.height)
+		await _d.tap(&"fire")
+		if npc.health < health:
+			break
 	_d.near("a high hit counts more", health - npc.health, 21.0 * 1.6, 0.6)
 	# Recoil lifts the view, so keep putting it back on the target.
 	while npc.behaviour != &"downed" and player.equipment.clip > 0:

@@ -144,7 +144,15 @@ func _containers() -> void:
 		await _d.tap(&"interact")
 		await _d.seconds(LootContainer.KINDS[kind]["seconds"] + 0.4)
 		_d.check("%s opens" % kind, box.is_open)
-		_d.check("%s holds something" % kind, _worth() > before, _worth() - before)
+		# A tool the player already owns stays on the ground.
+		var spilled := _course.get_children().any(
+			func(node: Node) -> bool:
+				return (
+					node is ItemPickup
+					and box.global_position.distance_to(node.global_position) < 2.5
+				)
+		)
+		_d.check("%s holds something" % kind, _worth() > before or spilled, _worth() - before)
 		box.queue_free()
 		await _d.ticks(2)
 

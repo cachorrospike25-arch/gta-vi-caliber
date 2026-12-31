@@ -100,6 +100,8 @@ static func _collision_steps(output: TileOutput, root: Node3D, result: Array[Cal
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
 	body.name = "Solid"
+	# The body joins the tile last; a tile dropped before that takes it along.
+	root.tree_exited.connect(_free_unattached.bind(body))
 	if not output.field.is_empty():
 		result.append(_add_field.bind(output, body))
 	if not output.faces.is_empty():
@@ -109,6 +111,11 @@ static func _collision_steps(output: TileOutput, root: Node3D, result: Array[Cal
 	for i in range(0, output.hulls.size(), 24):
 		result.append(_add_hulls.bind(output, body, i))
 	result.append(root.add_child.bind(body))
+
+
+static func _free_unattached(body: StaticBody3D) -> void:
+	if is_instance_valid(body) and body.get_parent() == null:
+		body.free()
 
 
 static func _add_field(output: TileOutput, body: StaticBody3D) -> void:

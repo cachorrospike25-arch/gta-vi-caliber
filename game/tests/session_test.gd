@@ -49,7 +49,14 @@ func _run() -> void:
 		_fail("continue did not restore the position")
 		return
 	main.call("end_session")
-	await process_frame
+	for _i in 6:
+		await process_frame
+	# 3D nodes that outlive the session crash the exported game when it closes.
+	for id in Node.get_orphan_node_ids():
+		var left := instance_from_id(id)
+		if left is Node3D and (left as Node3D).get_parent() == null:
+			_fail("%s was left behind" % left)
+			return
 	if not _log.errors().is_empty():
 		_fail("%d errors in the log, first: %s" % [_log.errors().size(), _log.errors()[0]])
 		return

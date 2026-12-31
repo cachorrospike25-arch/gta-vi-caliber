@@ -52,10 +52,12 @@ func _shoots() -> void:
 	_d.check("fires in bursts", hits.size() >= 4 and hits.size() <= 14, hits.size())
 	var missed := func(hit: Dictionary) -> bool: return float(hit.get("damage", 0.0)) <= 0.0
 	var lost := 0.0
-	for _i in 60:
+	for _i in 150:
 		await _d.seconds(0.5)
 		lost += 100.0 - player.health
 		player.vitals.revive()
+		# It stops when the player goes down; the fight starts again.
+		gun.engage(player)
 		if lost > 0.0 and not reloads.is_empty() and hits.any(missed):
 			break
 	_d.check("hits sometimes", lost > 0.0, lost)

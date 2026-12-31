@@ -5,10 +5,13 @@ extends Node
 ## through Game and Events, never through node paths.
 ##
 ## Test hooks: `godot --path game -- --autostart` skips the menu; `--report`
-## prints a line when the session is playable (used by tools/export.sh).
+## prints when the session is playable, plays for a while and closes the game
+## like the window button does (used by tools/export.sh).
 
 const START_POI: StringName = &"home_workshop"
 const PLAYER_SCENE: PackedScene = preload("res://characters/player/player.tscn")
+
+const REPORT_SECONDS: float = 12.0
 
 var _session: Node3D = null
 
@@ -17,6 +20,7 @@ var _session: Node3D = null
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().auto_accept_quit = false
 	_interface.new_game_requested.connect(start_session.bind(true))
 	_interface.continue_requested.connect(start_session.bind(false))
 	_interface.quit_to_menu_requested.connect(end_session)
@@ -76,6 +80,7 @@ func start_session(is_new_game: bool) -> void:
 	Missions.begin_session(not loaded)
 	if "--report" in OS.get_cmdline_user_args():
 		print("session: playing at %s" % player.global_position)
+		get_tree().create_timer(REPORT_SECONDS).timeout.connect(quit_game)
 
 
 func end_session(keeps_progress: bool = true) -> void:
@@ -96,8 +101,22 @@ func end_session(keeps_progress: bool = true) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and _session != null:
-		SaveSystem.save()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit_game()
+
+
+## Saves, takes the session apart while the engine still runs, then leaves.
+func quit_game() -> void:
+	if _session != null and Game.state != Game.State.LOADING:
+		end_session()
+	elif _session != null:
+		_session.queue_free()
+		_session = null
+	for _i in 4:
+		await get_tree().process_frame
+	if "--report" in OS.get_cmdline_user_args():
+		print("session: closed")
+	get_tree().quit()
 
 
 func _yaw_of(facing: Vector3) -> float:

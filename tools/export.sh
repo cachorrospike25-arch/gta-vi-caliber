@@ -30,13 +30,13 @@ if [[ "$TARGET" == linux || "$TARGET" == all ]]; then
     # Boots the exported game into a new session: an export can miss files
     # that the editor finds.
     boot="$OUT/linux-boot.log"
-    timeout 180 "$OUT/linux/$NAME.x86_64" --headless --audio-driver Dummy \
-        --quit-after "${BOOT_FRAMES:-900}" -- --autostart --report >"$boot" 2>&1 || true
-    if grep -qE 'SCRIPT ERROR|^ERROR' "$boot" || ! grep -q 'session: playing' "$boot"; then
-        grep -E 'ERROR' -A2 "$boot" | head -40
+    XDG_DATA_HOME="$OUT/boot-user" timeout 180 "$OUT/linux/$NAME.x86_64" --headless --audio-driver Dummy \
+        -- --autostart --report >"$boot" 2>&1 && code=0 || code=$?
+    if [[ "$code" != 0 ]] || grep -q 'SCRIPT ERROR' "$boot" || ! grep -q 'session: closed' "$boot"; then
+        echo "exit code $code" && grep -E 'ERROR|corrupt' -A2 "$boot" | head -40
         echo "exported build: FAILED to reach a session (log: $boot)" && exit 1
     fi
-    echo "exported build: reaches a playable session"
+    echo "exported build: starts a session, plays and closes cleanly"
 fi
 if [[ "$TARGET" == windows || "$TARGET" == all ]]; then
     build Windows windows "$NAME.exe"

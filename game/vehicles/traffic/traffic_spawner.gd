@@ -44,10 +44,13 @@ func pick(center: Vector3, low: float, high: float, car: TrafficCar) -> Array:
 ## cars were placed; `make` gives the next car or null.
 func fill(center: Vector3, low: float, high: float, count: int, make: Callable) -> int:
 	var placed := 0
+	var car: TrafficCar = null
 	for i in count * 14:
 		if placed >= count:
 			break
-		var car: TrafficCar = make.call()
+		# A car that found no spot tries the next one.
+		if car == null:
+			car = make.call()
 		if car == null:
 			break
 		var spot := pick(center, low, high, car)
@@ -56,4 +59,8 @@ func fill(center: Vector3, low: float, high: float, count: int, make: Callable) 
 		sim.add(car, spot[0], spot[1])
 		car.speed = (spot[0] as TrafficLane).speed_at(spot[1]) * 0.7
 		placed += 1
+		car = null
+	if car != null and is_instance_valid(car.body):
+		car.body.dismiss_crew()
+		car.body.free()
 	return placed

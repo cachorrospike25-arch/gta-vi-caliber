@@ -91,6 +91,8 @@ static func _is_critical(body: CharacterBody3D, at: Vector3) -> bool:
 	var tall := 1.8
 	if body is Player:
 		tall = (body as Player).body.height()
+	elif body is Npc and (body as Npc).profile != null:
+		tall *= (body as Npc).profile.height
 	return WeaponMath.is_critical(at.y - body.global_position.y, tall)
 
 
